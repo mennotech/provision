@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
+[Semantic Versioning](https://semver.org/): a change that requires editing the
+preseed or `provision.env` on existing infrastructure is a major (or, while
+0.x, minor) bump.
+
+## [Unreleased]
+
+## [0.0.1] - 2026-12-01
+
+### Added
+- Debian 13 unattended provisioning (`debian/`) for bare metal and VMs, driven
+  by an iVentoy preseed (`debian/preseed/debian-13.cfg`) whose `late_command`
+  downloads `debian/bootstrap.sh` from this repository.
+- `provision.sh` phase runner for `install.d/` (installer chroot) and
+  `firstboot.d/` (first boot via a systemd unit). Failed install modules are
+  retried at first boot.
+- Role detection (`vm` / `baremetal`) with per-role settings (`MT_<NAME>_<ROLE>`).
+- Network and hostname repair for installs where iVentoy's initrd leaves d-i
+  `netcfg` incomplete.
+- Root access by SSH key only (`debian/files/authorized_keys`, `mt-prov-2022`);
+  no regular user is created.
+- NinjaOne agent installation at first boot.
+- Bare metal packages: libvirt/QEMU, OVMF, swtpm, `nfs-common`, SMART/NVMe/sensor
+  tools; the libvirt `default` network is set to autostart.
+- VM packages: `qemu-guest-agent`.
+- Optional Cockpit (`MT_COCKPIT_BAREMETAL=yes`) with a `mt-cockpit` sudo user.
+
+### Fixed
+- Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
+  and `nfs-blkmap.service`.
+
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.1...HEAD
+[0.0.1]: https://github.com/mennotech/provision/releases/tag/v0.0.1
