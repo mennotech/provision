@@ -40,20 +40,43 @@ mt_var() {
     printf '%s' "${!plat_var:-${!plain_var:-}}"
 }
 
+# mt_add_role ROLE [CHAIN]: append ROLE to MT_ACTIVE_ROLES after the roles it
+# lists in roles/<role>/depends (space or newline separated, # comments). Returns
+# 1 for an unknown role, a missing dependency or a dependency cycle; the roles
+# that do exist are still added so one typo doesn't drop the rest.
+mt_add_role() {
+    local role=$1 chain=${2:-} dir dep rc=0
+    dir=$MT_PROVISION_ROOT/roles/$role
+    if [[ ! $role =~ ^[a-z0-9][a-z0-9-]*$ || ! -d $dir ]]; then
+        mt_log "ERROR: unknown role '$role'${chain:+ (needed by${chain})}, skipping"
+        return 1
+    fi
+    [[ " $MT_ACTIVE_ROLES " == *" $role "* ]] && return 0
+    if [[ " $chain " == *" $role "* ]]; then
+        mt_log "ERROR: role dependency cycle:${chain} $role"
+        return 1
+    fi
+    if [[ -r $dir/depends ]]; then
+        # shellcheck disable=SC2013 # word splitting on whitespace is intended
+        for dep in $(grep -v '^[[:space:]]*#' "$dir/depends"); do
+            mt_add_role "$dep" "$chain $role" || rc=1
+        done
+    fi
+    MT_ACTIVE_ROLES+=" $role"
+    return $rc
+}
+
 # Work out which roles apply: "base" always, then MT_ROLES (space separated),
-# then MT_ROLES_<PLATFORM>. Sets MT_ACTIVE_ROLES. An unknown role is logged and
-# skipped, and the function returns 1 so the caller can flag the run as failed.
+# then MT_ROLES_<PLATFORM>, each preceded by its dependencies. Sets
+# MT_ACTIVE_ROLES in run order. Returns 1 if anything was wrong so the caller
+# can flag the run as failed.
 mt_resolve_roles() {
     local plat_var="MT_ROLES_${MT_PLATFORM^^}" role rc=0
-    MT_ACTIVE_ROLES=base
-    for role in ${MT_ROLES:-} ${!plat_var:-}; do
-        if [[ ! $role =~ ^[a-z0-9][a-z0-9-]*$ || ! -d $MT_PROVISION_ROOT/roles/$role ]]; then
-            mt_log "ERROR: unknown role '$role' (see debian/roles/), skipping"
-            rc=1
-        elif [[ " $MT_ACTIVE_ROLES " != *" $role "* ]]; then
-            MT_ACTIVE_ROLES+=" $role"
-        fi
+    MT_ACTIVE_ROLES=
+    for role in base ${MT_ROLES:-} ${!plat_var:-}; do
+        mt_add_role "$role" || rc=1
     done
+    MT_ACTIVE_ROLES=${MT_ACTIVE_ROLES# }
     return $rc
 }
 

@@ -2,7 +2,7 @@
 
 Unattended Debian 13 installs for Mennotech servers, for both **bare metal**
 (hypervisor hosts) and **VMs**. A single preseed hands over to scripts in this
-directory, which install the management tooling (currently NinjaOne).
+directory, which install the management tooling (currently NinjaOne, via the `ninjaone` role).
 
 ## How it works
 
@@ -26,7 +26,7 @@ iVentoy ──► preseed/debian-13.cfg
 | `bootstrap.sh` | Fetched by `late_command`; downloads the repo and runs the install phase. |
 | `provision.sh <phase>` | Runs each `<phase>.d/*.sh` in order; a failing module doesn't stop the rest. |
 | `install.d/` | Installer-time core modules: network, hostname, root SSH key + key-only sshd, packages, role install scripts, boot-warning quirks, console IP, first-boot unit. |
-| `firstboot.d/` | Core modules that need a running system: role first-boot scripts, NinjaOne. |
+| `firstboot.d/` | Core modules that need a running system: role first-boot scripts. |
 | `lib/common.sh` | Shared helpers (logging, platform detection, role resolution, env loading). |
 | `roles/<role>/` | One folder per role: package lists and optional install/first-boot scripts (see Roles). |
 | `files/` | Files installed on the target (the first-boot systemd unit, console IP hook). |
@@ -45,11 +45,18 @@ add more with `MT_ROLES` (space separated, every machine), `MT_ROLES_VM` or
 `MT_ROLES_BAREMETAL` (added to `MT_ROLES`). An unknown role is logged as an error and
 skipped, and the run is reported as failed so a typo doesn't go unnoticed.
 
+A role can list other roles it needs in `roles/<role>/depends` (space or line
+separated, `#` comments). Dependencies are added before the role, so their
+packages and scripts come first; each role runs once. A missing dependency or a
+cycle is logged as an error and fails the run. Note that all roles' packages go
+in one `apt-get install`, so ordering applies to scripts, not to package install order.
+
 ```
 roles/<role>/
   common.list      packages for every platform
   vm.list          extra packages on VMs
   baremetal.list   extra packages on bare metal
+  depends          optional; roles that must be applied first
   install.sh       optional; runs in the installer chroot after packages are installed
   firstboot.sh     optional; runs on first boot (services can run)
 ```
@@ -60,11 +67,12 @@ idempotent, and get `$MT_PLATFORM`, `$MT_ROLE_NAME` and `$MT_ROLE_DIR`; they sou
 
 | Role | What it does |
 | --- | --- |
-| `base` | Always on. Tools for every machine (`curl`, `network-manager`, `parted`), `qemu-guest-agent` on VMs, libvirt/QEMU/OVMF/swtpm/`nfs-common` and SMART/NVMe tools on bare metal; sets libvirt's `default` NAT network to autostart. Bridged VM networking is not configured yet. |
+| `base` | Always on. Tools for every machine (`curl`), `qemu-guest-agent` on VMs, libvirt/QEMU/OVMF/swtpm/`nfs-common` and SMART/NVMe tools on bare metal; sets libvirt's `default` NAT network to autostart. Bridged VM networking is not configured yet. |
+| `ninjaone` | NinjaOne agent (installs `network-manager` and `parted`, which it needs), installed at first boot from `MT_NINJA_TOKEN*` / `MT_NINJA_URL*`. Enabled in the preseed's default `MT_ROLES='ninjaone'`; the agent step is skipped if no token is set, and a warning is logged if a token is set but the role isn't enabled. |
 | `cockpit` | Cockpit web console, plus `cockpit-machines` on bare metal, and the `mt-cockpit` login user (see below). Typically `MT_ROLES_BAREMETAL='cockpit'`. |
 | `lamp` | Apache, MariaDB and PHP (with `rewrite` and `headers` enabled); services are enabled and checked at first boot. |
 
-`network-manager` is installed but leaves the NIC to ifupdown (Debian's default
+`network-manager` (from the `ninjaone` role) is installed but leaves the NIC to ifupdown (Debian's default
 `[ifupdown] managed=false`), so existing config is unchanged.
 
 ## Console
@@ -92,7 +100,7 @@ block just above the `late_command` in the preseed, so that is the one place to 
 | `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
 | `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
 | `MT_PLATFORM` | Optional `vm` / `baremetal` override (default: detected). |
-| `MT_ROLES`, `MT_ROLES_VM`, `MT_ROLES_BAREMETAL` | Extra roles, space separated (`base` is always on). E.g. `MT_ROLES_BAREMETAL='cockpit'`, `MT_ROLES='lamp'`. |
+| `MT_ROLES`, `MT_ROLES_VM`, `MT_ROLES_BAREMETAL` | Extra roles, space separated (`base` is always on). E.g. `MT_ROLES='ninjaone lamp'`, `MT_ROLES_BAREMETAL='cockpit'`. |
 | `MT_REF` | Optional branch or tag of this repo to provision from (default `main`). Handy for testing. |
 | `MT_COCKPIT_ADMIN_HASH` | For the `cockpit` role: crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
 

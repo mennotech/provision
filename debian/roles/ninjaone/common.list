@@ -1,0 +1,3 @@
+# NinjaOne agent prerequisites for every platform.
+network-manager
+parted

@@ -11,16 +11,23 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 Upgrading from 0.0.3: update your copy of `debian/preseed/debian-13.cfg`. The
 `MT_ROLE` and `MT_COCKPIT*` settings are replaced (see below); `MT_COCKPIT_ADMIN_HASH`
 stays. Old settings left in `provision.env` are logged as warnings and ignored.
+NinjaOne is now a role: set `MT_ROLES='ninjaone'` or the agent isn't installed.
 
 ### Added
 - Roles: `debian/roles/<role>/` with `common.list`, `vm.list`, `baremetal.list`
   and optional `install.sh` / `firstboot.sh`. The `base` role is always
   included; add more with `MT_ROLES`, `MT_ROLES_VM`, `MT_ROLES_BAREMETAL`.
+- Role dependencies: `roles/<role>/depends` lists roles applied first; missing
+  dependencies and cycles are reported as errors.
 - `lamp` role (Apache, MariaDB, PHP).
 
 ### Changed
 - `vm` / `baremetal` is now the *platform*: `MT_ROLE` is renamed `MT_PLATFORM`
   (per-platform settings such as `MT_NINJA_TOKEN_VM` are unchanged).
+- NinjaOne is now the `ninjaone` role (`firstboot.d/90-ninjaone.sh` moved to
+  `roles/ninjaone/firstboot.sh`, `network-manager` and `parted` moved with it). **Add `ninjaone` to
+  `MT_ROLES`** (the new preseed does) or the agent is no longer installed; a
+  warning is logged if a token is set without the role.
 - Cockpit is now the `cockpit` role (`MT_ROLES_BAREMETAL='cockpit'`) instead of
   the `MT_COCKPIT*` flags and `install.d/60-cockpit.sh`.
 - `debian/packages/` moved to `debian/roles/base/`; the libvirt autostart step

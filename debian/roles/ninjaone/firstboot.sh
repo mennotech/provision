@@ -10,11 +10,11 @@
 # Alternative: a pre-built per-location installer URL, no token needed.
 #   MT_NINJA_URL, MT_NINJA_URL_<PLATFORM>
 #
-# Runs at first boot rather than in the installer chroot because the agent
+# ninjaone role, first boot (not the installer chroot) because the agent
 # registers itself and starts a service on install.
 set -eu
-# shellcheck source=../lib/common.sh
-. "$(dirname "$0")/../lib/common.sh"
+# shellcheck source=../../lib/common.sh
+. "$MT_PROVISION_ROOT/lib/common.sh"
 
 token=$(mt_var NINJA_TOKEN)
 url=$(mt_var NINJA_URL)

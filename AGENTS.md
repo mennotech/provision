@@ -23,7 +23,7 @@ installs (bare metal and VMs) driven from an iVentoy preseed. See
 - `provision.sh install|firstboot` runs `install.d/*.sh` / `firstboot.d/*.sh` in
   order. Add a step by adding a numbered script. What a machine is for lives in
   roles (`debian/roles/<role>/`: `common|vm|baremetal.list` plus optional
-  `install.sh` / `firstboot.sh`); `base` is always on, others come from
+  `install.sh` / `firstboot.sh`, `depends`); `base` is always on, others come from
   `MT_ROLES*`. Packages go in the role's `.list` files, not in a script. A failing module doesn't stop the
   others; failed `install.d` modules are retried at first boot.
 - Modules are bash, `set -eu`, source `lib/common.sh`, log with `mt_log`, and must
