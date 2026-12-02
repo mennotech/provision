@@ -1,0 +1,11 @@
+# LAMP stack: Apache, MariaDB, PHP.
+apache2
+mariadb-server
+php
+libapache2-mod-php
+php-mysql
+php-curl
+php-gd
+php-mbstring
+php-xml
+php-zip

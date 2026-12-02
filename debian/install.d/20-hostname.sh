@@ -23,7 +23,7 @@ esac
 new=${MT_HOSTNAME:-}
 if [[ -z $new ]]; then
     prefix=bm
-    [[ $MT_ROLE == vm ]] && prefix=vm
+    [[ $MT_PLATFORM == vm ]] && prefix=vm
     iface=$(mt_primary_iface)
     mac=$(tr -d ':' < "/sys/class/net/$iface/address" 2>/dev/null || true)
     new="mt-$prefix-${mac: -6}"
