@@ -8,6 +8,9 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+### Changed
+- Removed the empty placeholder package lists; every file in a role is optional.
+
 ## [0.1.1] - 2026-12-02
 
 Nothing to change in existing setups. To get automatic security updates on new

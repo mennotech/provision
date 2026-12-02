@@ -53,15 +53,15 @@ in one `apt-get install`, so ordering applies to scripts, not to package install
 
 ```
 roles/<role>/
-  common.list      packages for every platform
-  vm.list          extra packages on VMs
-  baremetal.list   extra packages on bare metal
+  common.list      optional; packages for every platform
+  vm.list          optional; extra packages on VMs
+  baremetal.list   optional; extra packages on bare metal
   depends          optional; roles that must be applied first
   install.sh       optional; runs in the installer chroot after packages are installed
   firstboot.sh     optional; runs on first boot (services can run)
 ```
 
-Lists are one package per line with `#` comments. Role scripts are bash, `set -eu`,
+Every file in a role is optional; create only the ones you need. Lists are one package per line with `#` comments. Role scripts are bash, `set -eu`,
 idempotent, and get `$MT_PLATFORM`, `$MT_ROLE_NAME` and `$MT_ROLE_DIR`; they source
 `$MT_PROVISION_ROOT/lib/common.sh`. To add a role, create the folder. Roles:
 
