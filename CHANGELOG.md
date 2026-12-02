@@ -17,6 +17,8 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
   works as an alternative. Completion is judged by dpkg package state.
 
 ### Fixed
+- Removed `preseed/early_command` (`kill-all-dhcp; netcfg`) from the preseed; it
+  doesn't work under iVentoy. `install.d/10-network.sh` handles the NIC instead.
 - The preseed now takes a real root password hash instead of `!`. d-i treats a
   preseeded `!` as unset and stops to prompt, which broke unattended installs.
   Root SSH login remains key-only.
