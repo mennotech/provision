@@ -8,6 +8,15 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+### Added
+- `unattended-upgrades` role: automatic security updates, no automatic reboot.
+  The preseed's default `MT_ROLES` is now `'ninjaone unattended-upgrades'`.
+
+### Changed
+- `lamp` role hardens Apache (`ServerTokens Prod`, no signature, no `TRACE`, no
+  directory listings) and PHP (`expose_php`, `display_errors`,
+  `allow_url_include` off; HttpOnly and strict-mode session cookies).
+
 ## [0.1.0] - 2026-12-02
 
 Upgrading from 0.0.3: update your copy of `debian/preseed/debian-13.cfg`. The

@@ -69,8 +69,9 @@ idempotent, and get `$MT_PLATFORM`, `$MT_ROLE_NAME` and `$MT_ROLE_DIR`; they sou
 | --- | --- |
 | `base` | Always on. Tools for every machine (`curl`), `qemu-guest-agent` on VMs, libvirt/QEMU/OVMF/swtpm/`nfs-common` and SMART/NVMe tools on bare metal; sets libvirt's `default` NAT network to autostart. Bridged VM networking is not configured yet. |
 | `ninjaone` | NinjaOne agent (installs `network-manager` and `parted`, which it needs), installed at first boot from `MT_NINJA_TOKEN*` / `MT_NINJA_URL*`. Enabled in the preseed's default `MT_ROLES='ninjaone'`; the agent step is skipped if no token is set, and a warning is logged if a token is set but the role isn't enabled. |
+| `unattended-upgrades` | Automatic Debian security updates (daily), never rebooting on its own. Enabled in the preseed's default `MT_ROLES`. |
 | `cockpit` | Cockpit web console, plus `cockpit-machines` on bare metal, and the `mt-cockpit` login user (see below). Typically `MT_ROLES_BAREMETAL='cockpit'`. |
-| `lamp` | Apache, MariaDB and PHP (with `rewrite` and `headers` enabled); services are enabled and checked at first boot. |
+| `lamp` | Apache, MariaDB and PHP (with `rewrite` and `headers` enabled); services are enabled and checked at first boot. Hardened: Apache sends no version/OS (`ServerTokens Prod`), no signature, no `TRACE`, no directory listings (re-enable per site with `Options +Indexes`); PHP has `expose_php`, `display_errors` and `allow_url_include` off and HttpOnly/strict session cookies (`mods-available/mennotech.ini`, priority 99). MariaDB stays bound to localhost with socket-auth root. |
 
 `network-manager` (from the `ninjaone` role) is installed but leaves the NIC to ifupdown (Debian's default
 `[ifupdown] managed=false`), so existing config is unchanged.
