@@ -8,6 +8,8 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 Upgrading from 0.0.3: update your copy of `debian/preseed/debian-13.cfg`. The
 `MT_ROLE` and `MT_COCKPIT*` settings are replaced (see below); `MT_COCKPIT_ADMIN_HASH`
 stays. Old settings left in `provision.env` are logged as warnings and ignored.
@@ -98,7 +100,8 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.3...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/mennotech/provision/compare/v0.0.3...v0.1.0
 [0.0.3]: https://github.com/mennotech/provision/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/mennotech/provision/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/mennotech/provision/releases/tag/v0.0.1

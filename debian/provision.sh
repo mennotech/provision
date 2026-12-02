@@ -35,7 +35,7 @@ export MT_ACTIVE_ROLES
 
 mt_log "phase=$phase platform=$MT_PLATFORM roles=$MT_ACTIVE_ROLES"
 
-# Settings replaced in 0.0.4; flag them rather than silently ignoring them.
+# Settings replaced in 0.1.0; flag them rather than silently ignoring them.
 for old in MT_ROLE MT_COCKPIT MT_COCKPIT_VM MT_COCKPIT_BAREMETAL; do
     [[ -n ${!old:-} ]] && mt_log "WARNING: $old is no longer used (see MT_PLATFORM and MT_ROLES)"
 done
