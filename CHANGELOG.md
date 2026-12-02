@@ -8,6 +8,15 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+### Added
+- `network-manager` and `parted` (needed by NinjaOne) on every machine.
+- The console login prompt shows the machine's IPv4 address
+  (`install.d/70-console-ip.sh`), refreshed when the network comes up.
+
+### Changed
+- Packages now live in `debian/packages/{common,vm,baremetal}.list`, one per
+  line, instead of arrays in `40-packages.sh`.
+
 ## [0.0.2] - 2026-12-01
 
 Upgrading from 0.0.1: replace your copy of `debian/preseed/debian-13.cfg`.

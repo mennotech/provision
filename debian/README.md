@@ -25,10 +25,11 @@ iVentoy ──► preseed/debian-13.cfg
 | `preseed/debian-13.cfg` | Template preseed to copy to iVentoy. |
 | `bootstrap.sh` | Fetched by `late_command`; downloads the repo and runs the install phase. |
 | `provision.sh <phase>` | Runs each `<phase>.d/*.sh` in order; a failing module doesn't stop the rest. |
-| `install.d/` | Installer-time modules: network, hostname, root SSH key + key-only sshd, role packages, boot-warning quirks, optional Cockpit, first-boot unit. |
+| `install.d/` | Installer-time modules: network, hostname, root SSH key + key-only sshd, packages, boot-warning quirks, optional Cockpit, console IP, first-boot unit. |
 | `firstboot.d/` | Modules that need a running system: NinjaOne. |
 | `lib/common.sh` | Shared helpers (logging, role detection, env loading). |
-| `files/` | Files installed on the target (the first-boot systemd unit). |
+| `packages/` | Package lists (`common.list`, `vm.list`, `baremetal.list`), one package per line. |
+| `files/` | Files installed on the target (the first-boot systemd unit, console IP hook). |
 
 Add a step by dropping a numbered `*.sh` into `install.d/` or `firstboot.d/`.
 Modules source `lib/common.sh` and can use `$MT_ROLE` and `mt_var`.
@@ -36,11 +37,18 @@ Modules source `lib/common.sh` and can use `$MT_ROLE` and `mt_var`.
 ## Roles
 
 `MT_ROLE` is `vm` or `baremetal`, detected with `systemd-detect-virt --vm`.
-Force it with `MT_ROLE=...` in `provision.env`. Role package lists are at the
-top of `install.d/40-packages.sh` (VMs get `qemu-guest-agent`; bare metal gets
-`smartmontools nvme-cli lm-sensors` plus libvirt/QEMU: `libvirt-daemon-system
-libvirt-clients qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools nfs-common`; NFS is for qcow2 images on the NAS). Libvirt's `default` NAT network is set to
-autostart; bridged VM networking is not configured yet.
+Force it with `MT_ROLE=...` in `provision.env`. Packages are listed one per
+line in `packages/common.list` (every machine), `packages/vm.list` and
+`packages/baremetal.list`; edit those to change what gets installed. Libvirt's
+`default` NAT network is set to autostart on bare metal; bridged VM networking
+is not configured yet. `network-manager` is installed but leaves the NIC to
+ifupdown (Debian's default `[ifupdown] managed=false`), so existing config is unchanged.
+
+## Console
+
+The login prompt on the machine's console shows its IPv4 address
+(`install.d/70-console-ip.sh`: `\4` in `/etc/issue.d/`, redrawn by a hook when the
+network comes up). With several NICs it shows the first.
 
 ## Site configuration
 

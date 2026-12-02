@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
-# Role-specific packages. Add to the arrays below to extend a role.
+# Install the packages listed in debian/packages/common.list plus the role's
+# list (vm.list or baremetal.list). One package per line, # for comments.
 set -eu
 # shellcheck source=../lib/common.sh
 . "$(dirname "$0")/../lib/common.sh"
 
-common=(curl ca-certificates)
-vm=(qemu-guest-agent)
-baremetal=(smartmontools nvme-cli lm-sensors libvirt-daemon-system libvirt-clients qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools nfs-common)
-
 case $MT_ROLE in
-    vm) packages=("${common[@]}" "${vm[@]}") ;;
-    baremetal) packages=("${common[@]}" "${baremetal[@]}") ;;
+    vm|baremetal) ;;
     *) mt_log "packages: unknown role $MT_ROLE"; exit 1 ;;
 esac
+
+packages=()
+for list in common "$MT_ROLE"; do
+    file=$MT_PROVISION_ROOT/packages/$list.list
+    [[ -r $file ]] || { mt_log "packages: missing $file"; exit 1; }
+    while read -r pkg _; do
+        [[ -z $pkg || $pkg == \#* ]] && continue
+        packages+=("$pkg")
+    done < "$file"
+done
 
 mt_log "packages: installing ${packages[*]}"
 apt-get update || mt_log "packages: apt-get update reported errors (e.g. the installer's CD source), continuing"

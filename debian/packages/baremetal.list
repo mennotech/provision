@@ -1,0 +1,16 @@
+# Packages for bare-metal hosts only.
+smartmontools
+nvme-cli
+lm-sensors
+
+# Virtualisation (libvirt + QEMU/KVM, UEFI firmware, TPM emulation)
+libvirt-daemon-system
+libvirt-clients
+qemu-system-x86
+qemu-utils
+ovmf
+swtpm
+swtpm-tools
+
+# NFS, for qcow2 images on the NAS
+nfs-common
