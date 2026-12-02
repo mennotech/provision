@@ -16,6 +16,11 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
   optionally per role), as in NinjaOne's own Linux script. `MT_NINJA_URL` still
   works as an alternative. Completion is judged by dpkg package state.
 
+### Fixed
+- The preseed now takes a real root password hash instead of `!`. d-i treats a
+  preseeded `!` as unset and stops to prompt, which broke unattended installs.
+  Root SSH login remains key-only.
+
 ## [0.0.1] - 2026-12-01
 
 ### Added

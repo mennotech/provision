@@ -67,14 +67,18 @@ block just above the `late_command` in the preseed, so that is the one place to 
 
 ## Accounts and access
 
-There is no regular user. The preseed gives root a locked password, so there is
-no password or console login. Access is root over SSH with the key in
+There is no regular user. The installer won't run unattended without either a
+real root password or a normal user (a preseeded `!` hash is treated as unset
+and it prompts), so the preseed takes a root password hash
+(`passwd/root-password-crypted`, generate with `mkpasswd -m yescrypt`). Over SSH
+root is key-only, so that password is only usable at the console, which doubles
+as a recovery path. Access is root over SSH with the key in
 `files/authorized_keys`, plus NinjaOne. `install.d/30-access.sh` writes
 `/etc/ssh/sshd_config.d/10-mennotech.conf` (`PermitRootLogin prohibit-password`,
 `PasswordAuthentication no`) only after confirming a key was installed and
 `sshd -t` passes, so a missing key can't lock the machine out. If SSH and
-NinjaOne are both unavailable, recovery is via the hypervisor console or
-rescue boot.
+NinjaOne are both unavailable, log in at the hypervisor console with the root
+password.
 
 **Cockpit** is opt-in (`install.d/60-cockpit.sh`, installs `cockpit` and
 `cockpit-machines`; libvirt itself comes from the bare-metal package list). Cockpit disallows root logins and
@@ -84,6 +88,8 @@ that user. Without the hash, Cockpit installs but nobody can log in.
 
 Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and edit the
 settings in its `late_command`. At minimum replace
+`REPLACE_ME_ROOT_PASSWORD_HASH` (at `passwd/root-password-crypted`) with a hash from
+`mkpasswd -m yescrypt` (written as-is there, no `\$` escaping) and
 `REPLACE_ME_NINJAONE_TOKEN` with your NinjaOne token ID. Values
 can't contain `'` or `"`; write each `$` in `MT_COCKPIT_ADMIN_HASH` as `\$`.
 
