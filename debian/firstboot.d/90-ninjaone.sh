@@ -32,8 +32,13 @@ if [[ -e $marker ]]; then
 fi
 
 if [[ -n $token && $(uname -m) != x86_64 ]]; then
-    mt_log "ninjaone: the generic installer is x86_64 only; set MT_NINJA_URL for $(uname -m)"
-    exit 1
+    # The generic installer is x86_64 only; a per-architecture URL takes over.
+    if [[ -z $url ]]; then
+        mt_log "ninjaone: the generic installer is x86_64 only; set MT_NINJA_URL for $(uname -m)"
+        exit 1
+    fi
+    mt_log "ninjaone: generic installer is x86_64 only; using MT_NINJA_URL on $(uname -m)"
+    token=
 fi
 
 # Neither the token nor a per-location URL (which embeds one) goes in the log.

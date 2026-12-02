@@ -57,12 +57,12 @@ block just above the `late_command` in the preseed, so that is the one place to 
 | `MT_NINJA_TOKEN` | NinjaOne token ID for the org/location (the UUID in your installer URL). The agent is installed from the generic installer with `TOKENID=<token> dpkg -i`, like NinjaOne's own script. |
 | `MT_NINJA_TOKEN_VM`, `MT_NINJA_TOKEN_BAREMETAL` | Optional per-role override, e.g. to register VMs and hosts to different locations. |
 | `MT_NINJA_GENERIC_URL` | Generic installer URL (default: the Canadian instance, x86_64 only). |
-| `MT_NINJA_URL` (+ `_VM`, `_BAREMETAL`) | Alternative to the token: a pre-built per-location `.deb` URL (it embeds the token). Used only if no token is set. |
+| `MT_NINJA_URL` (+ `_VM`, `_BAREMETAL`) | Alternative to the token: a pre-built per-location `.deb` URL (it embeds the token). Used only if no token is set, or on non-x86_64 machines where the generic installer isn't available (then the URL wins over the token). |
 | `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
 | `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
 | `MT_ROLE` | Optional `vm` / `baremetal` override. |
 | `MT_REF` | Optional branch or tag of this repo to provision from (default `main`). Handy for testing. |
-| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. |
+| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. Leave unused ones empty: a role value (even `no`) overrides `MT_COCKPIT`. |
 | `MT_COCKPIT_ADMIN_HASH` | Crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
 
 ## Accounts and access
