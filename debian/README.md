@@ -1,0 +1,117 @@
+# Debian provisioning
+
+Unattended Debian 13 installs for Mennotech servers, for both **bare metal**
+(hypervisor hosts) and **VMs**. A single preseed hands over to scripts in this
+directory, which install the management tooling (currently NinjaOne).
+
+## How it works
+
+```
+iVentoy ──► preseed/debian-13.cfg
+              │  late_command: write /etc/mennotech/provision.env (site secrets)
+              │                curl bootstrap.sh | sh   (inside the target chroot)
+              ▼
+         bootstrap.sh ──► downloads this repo to /opt/mennotech/provision
+              ▼
+         provision.sh install      (chroot, network up)   runs install.d/*.sh
+              │  enables mennotech-firstboot.service
+              ▼
+         first boot ──► provision.sh firstboot            runs firstboot.d/*.sh
+                        (retried each boot until every module succeeds)
+```
+
+| Path | Purpose |
+| --- | --- |
+| `preseed/debian-13.cfg` | Template preseed to copy to iVentoy. |
+| `bootstrap.sh` | Fetched by `late_command`; downloads the repo and runs the install phase. |
+| `provision.sh <phase>` | Runs each `<phase>.d/*.sh` in order; a failing module doesn't stop the rest. |
+| `install.d/` | Installer-time modules: network, hostname, root SSH key + key-only sshd, role packages, boot-warning quirks, optional Cockpit, first-boot unit. |
+| `firstboot.d/` | Modules that need a running system: NinjaOne. |
+| `lib/common.sh` | Shared helpers (logging, role detection, env loading). |
+| `files/` | Files installed on the target (the first-boot systemd unit). |
+
+Add a step by dropping a numbered `*.sh` into `install.d/` or `firstboot.d/`.
+Modules source `lib/common.sh` and can use `$MT_ROLE` and `mt_var`.
+
+## Roles
+
+`MT_ROLE` is `vm` or `baremetal`, detected with `systemd-detect-virt --vm`.
+Force it with `MT_ROLE=...` in `provision.env`. Role package lists are at the
+top of `install.d/40-packages.sh` (VMs get `qemu-guest-agent`; bare metal gets
+`smartmontools nvme-cli lm-sensors` plus libvirt/QEMU: `libvirt-daemon-system
+libvirt-clients qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools nfs-common`; NFS is for qcow2 images on the NAS). Libvirt's `default` NAT network is set to
+autostart; bridged VM networking is not configured yet.
+
+## Site configuration
+
+This repository is public, so tokens are **not** stored here. SSH *public* keys
+are: `files/authorized_keys` holds the provisioning key (`mt-prov-2022`), which
+is for installing machines, not long-term access. Anyone who can push to `main`
+can add a key there, so protect the branch. The
+preseed's `late_command` writes them to `/etc/mennotech/provision.env` (mode
+600) on the target:
+
+| Variable | Meaning |
+| --- | --- |
+| `MT_NINJA_URL` | NinjaOne Linux installer (`.deb`) download URL, which embeds the org/location token. |
+| `MT_NINJA_URL_VM`, `MT_NINJA_URL_BAREMETAL` | Optional per-role override of `MT_NINJA_URL`. |
+| `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
+| `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
+| `MT_ROLE` | Optional `vm` / `baremetal` override. |
+| `MT_REF` | Optional branch or tag of this repo to provision from (default `main`). Handy for testing. |
+| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. |
+| `MT_COCKPIT_ADMIN_HASH` | Crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
+
+## Accounts and access
+
+There is no regular user. The preseed gives root a locked password, so there is
+no password or console login. Access is root over SSH with the key in
+`files/authorized_keys`, plus NinjaOne. `install.d/30-access.sh` writes
+`/etc/ssh/sshd_config.d/10-mennotech.conf` (`PermitRootLogin prohibit-password`,
+`PasswordAuthentication no`) only after confirming a key was installed and
+`sshd -t` passes, so a missing key can't lock the machine out. If SSH and
+NinjaOne are both unavailable, recovery is via the hypervisor console or
+rescue boot.
+
+**Cockpit** is opt-in (`install.d/60-cockpit.sh`, installs `cockpit` and
+`cockpit-machines`; libvirt itself comes from the bare-metal package list). Cockpit disallows root logins and
+doesn't use SSH keys, so enabling it also creates a `mt-cockpit` sudo user whose
+password comes from `MT_COCKPIT_ADMIN_HASH`. SSH password login stays off for
+that user. Without the hash, Cockpit installs but nobody can log in.
+
+Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and replace
+`REPLACE_ME_NINJAONE_INSTALLER_URL` with your NinjaOne installer URL.
+
+## Logs and re-running
+
+Everything logs to `/var/log/mennotech-provision.log`. To re-run on a machine:
+
+```sh
+/opt/mennotech/provision/debian/provision.sh install
+/opt/mennotech/provision/debian/provision.sh firstboot
+```
+
+The first-boot unit is skipped once `/var/lib/mennotech/firstboot.done` exists.
+Install modules that fail in the installer are listed in
+`/var/lib/mennotech/install-failed` and retried at the start of first boot, so
+`firstboot.done` is only written once they and the first-boot modules all pass.
+NinjaOne is tracked by `/var/lib/mennotech/ninjaone.done`.
+
+## Boot warnings fixed by `install.d/50-quirks.sh`
+
+- `systemd-ssh-generator: Failed to query local AF_VSOCK CID: Cannot assign requested address`
+  (VMs): Debian 13's systemd 257 generator fails on every run because the QEMU
+  VM has no vsock device. The generator is masked via
+  `/etc/systemd/system-generators/systemd-ssh-generator -> /dev/null`. sshd is
+  unaffected. (Alternatively, add a `vhost-vsock-pci` device to the VM.)
+- `blkmapd: open pipe file /run/rpc_pipefs/nfs/blocklayout failed`: `nfs-blkmap.service`
+  (pNFS block layout, from `nfs-common`) is masked when present.
+
+## Why the scripts write the network config
+
+With iVentoy the installer's NIC is configured by the initrd (`dhclient`)
+before d-i starts, and d-i's `netcfg` step then never completes
+(`netcfg: copy-config: /tmp/connection_type not found: netcfg did not
+complete`). The installed system ends up with a loopback-only
+`/etc/network/interfaces` and the hostname `localhost`. `install.d/10-network.sh`
+and `install.d/20-hostname.sh` repair both when that has happened.
