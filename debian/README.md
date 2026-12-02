@@ -48,30 +48,37 @@ This repository is public, so tokens are **not** stored here. SSH *public* keys
 are: `files/authorized_keys` holds the provisioning key (`mt-prov-2022`), which
 is for installing machines, not long-term access. Anyone who can push to `main`
 can add a key there, so protect the branch. The
-preseed's `late_command` writes them to `/etc/mennotech/provision.env` (mode
-600) on the target:
+preseed's `late_command` writes the settings below to `/etc/mennotech/provision.env` (mode
+600) on the target. Every setting is listed with its default in a documented
+block just above the `late_command` in the preseed, so that is the one place to edit:
 
 | Variable | Meaning |
 | --- | --- |
-| `MT_NINJA_URL` | NinjaOne Linux installer (`.deb`) download URL, which embeds the org/location token. |
-| `MT_NINJA_URL_VM`, `MT_NINJA_URL_BAREMETAL` | Optional per-role override of `MT_NINJA_URL`. |
+| `MT_NINJA_TOKEN` | NinjaOne token ID for the org/location (the UUID in your installer URL). The agent is installed from the generic installer with `TOKENID=<token> dpkg -i`, like NinjaOne's own script. |
+| `MT_NINJA_TOKEN_VM`, `MT_NINJA_TOKEN_BAREMETAL` | Optional per-role override, e.g. to register VMs and hosts to different locations. |
+| `MT_NINJA_GENERIC_URL` | Generic installer URL (default: the Canadian instance, x86_64 only). |
+| `MT_NINJA_URL` (+ `_VM`, `_BAREMETAL`) | Alternative to the token: a pre-built per-location `.deb` URL (it embeds the token). Used only if no token is set, or on non-x86_64 machines where the generic installer isn't available (then the URL wins over the token). |
 | `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
 | `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
 | `MT_ROLE` | Optional `vm` / `baremetal` override. |
 | `MT_REF` | Optional branch or tag of this repo to provision from (default `main`). Handy for testing. |
-| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. |
+| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. Leave unused ones empty: a role value (even `no`) overrides `MT_COCKPIT`. |
 | `MT_COCKPIT_ADMIN_HASH` | Crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
 
 ## Accounts and access
 
-There is no regular user. The preseed gives root a locked password, so there is
-no password or console login. Access is root over SSH with the key in
+There is no regular user. The installer won't run unattended without either a
+real root password or a normal user (a preseeded `!` hash is treated as unset
+and it prompts), so the preseed takes a root password hash
+(`passwd/root-password-crypted`, generate with `mkpasswd -m yescrypt`). Over SSH
+root is key-only, so that password is only usable at the console, which doubles
+as a recovery path. Access is root over SSH with the key in
 `files/authorized_keys`, plus NinjaOne. `install.d/30-access.sh` writes
 `/etc/ssh/sshd_config.d/10-mennotech.conf` (`PermitRootLogin prohibit-password`,
 `PasswordAuthentication no`) only after confirming a key was installed and
 `sshd -t` passes, so a missing key can't lock the machine out. If SSH and
-NinjaOne are both unavailable, recovery is via the hypervisor console or
-rescue boot.
+NinjaOne are both unavailable, log in at the hypervisor console with the root
+password.
 
 **Cockpit** is opt-in (`install.d/60-cockpit.sh`, installs `cockpit` and
 `cockpit-machines`; libvirt itself comes from the bare-metal package list). Cockpit disallows root logins and
@@ -79,8 +86,12 @@ doesn't use SSH keys, so enabling it also creates a `mt-cockpit` sudo user whose
 password comes from `MT_COCKPIT_ADMIN_HASH`. SSH password login stays off for
 that user. Without the hash, Cockpit installs but nobody can log in.
 
-Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and replace
-`REPLACE_ME_NINJAONE_INSTALLER_URL` with your NinjaOne installer URL.
+Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and edit the
+settings in its `late_command`. At minimum replace
+`REPLACE_ME_ROOT_PASSWORD_HASH` (at `passwd/root-password-crypted`) with a hash from
+`mkpasswd -m yescrypt` (written as-is there, no `\$` escaping) and
+`REPLACE_ME_NINJAONE_TOKEN` with your NinjaOne token ID. Values
+can't contain `'` or `"`; write each `$` in `MT_COCKPIT_ADMIN_HASH` as `\$`.
 
 ## Logs and re-running
 

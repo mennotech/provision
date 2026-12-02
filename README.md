@@ -14,5 +14,5 @@ that changes behaviour. To release:
 2. After merging to `main`: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`, then `gh release create vX.Y.Z --notes-from-tag` (or paste the changelog section).
 
 Installs pull from `main` by default. To pin a fleet to a released tag, set
-`MT_REF=vX.Y.Z` in the preseed's `provision.env` and change `main` to `vX.Y.Z` in
-the `bootstrap.sh` URL in `late_command`.
+`MT_REF='vX.Y.Z'` in the settings block of the preseed; it selects both the
+`bootstrap.sh` and the repository snapshot that are downloaded.

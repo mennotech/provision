@@ -15,7 +15,7 @@ case $MT_ROLE in
 esac
 
 mt_log "packages: installing ${packages[*]}"
-apt-get update
+apt-get update || mt_log "packages: apt-get update reported errors (e.g. the installer's CD source), continuing"
 mt_apt_install "${packages[@]}"
 
 # The packaged "default" NAT network is defined but not autostarted. Do this by
