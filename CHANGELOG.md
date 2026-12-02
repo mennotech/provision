@@ -8,6 +8,11 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+### Changed
+- The preseed lists every provisioning setting with its default in one
+  documented block, and `MT_REF` alone now pins the `bootstrap.sh` and repository
+  download (the preseed no longer hard-codes `main`).
+
 ## [0.0.1] - 2026-12-01
 
 ### Added

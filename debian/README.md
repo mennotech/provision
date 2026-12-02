@@ -48,8 +48,9 @@ This repository is public, so tokens are **not** stored here. SSH *public* keys
 are: `files/authorized_keys` holds the provisioning key (`mt-prov-2022`), which
 is for installing machines, not long-term access. Anyone who can push to `main`
 can add a key there, so protect the branch. The
-preseed's `late_command` writes them to `/etc/mennotech/provision.env` (mode
-600) on the target:
+preseed's `late_command` writes the settings below to `/etc/mennotech/provision.env` (mode
+600) on the target. Every setting is listed with its default in a documented
+block just above the `late_command` in the preseed, so that is the one place to edit:
 
 | Variable | Meaning |
 | --- | --- |
@@ -79,8 +80,10 @@ doesn't use SSH keys, so enabling it also creates a `mt-cockpit` sudo user whose
 password comes from `MT_COCKPIT_ADMIN_HASH`. SSH password login stays off for
 that user. Without the hash, Cockpit installs but nobody can log in.
 
-Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and replace
-`REPLACE_ME_NINJAONE_INSTALLER_URL` with your NinjaOne installer URL.
+Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and edit the
+settings in its `late_command`. At minimum replace
+`REPLACE_ME_NINJAONE_INSTALLER_URL` with your NinjaOne installer URL. Values
+can't contain `'` or `"`; write each `$` in `MT_COCKPIT_ADMIN_HASH` as `\$`.
 
 ## Logs and re-running
 
