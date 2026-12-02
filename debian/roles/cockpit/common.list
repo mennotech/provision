@@ -1,0 +1,5 @@
+# Cockpit web console. Normally enabled for bare metal only:
+#   MT_ROLES_BAREMETAL='cockpit'
+# Needs MT_COCKPIT_ADMIN_HASH (see install.sh) or nobody can log in.
+cockpit
+sudo

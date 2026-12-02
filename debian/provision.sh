@@ -21,16 +21,23 @@ fi
 # shellcheck source=lib/common.sh
 . "$root/lib/common.sh"
 mt_load_env
-mt_detect_role
-export MT_ROLE MT_PROVISION_ROOT="$root" MT_PHASE="$phase"
+mt_detect_platform
+export MT_PLATFORM MT_PROVISION_ROOT="$root" MT_PHASE="$phase"
 
 state=/var/lib/mennotech
 retry_file=$state/install-failed
 install -d "$state"
 
-mt_log "phase=$phase role=$MT_ROLE"
-
 failed=0
+mt_resolve_roles || failed=1
+export MT_ACTIVE_ROLES
+
+mt_log "phase=$phase platform=$MT_PLATFORM roles=$MT_ACTIVE_ROLES"
+
+# Settings replaced in 0.0.4; flag them rather than silently ignoring them.
+for old in MT_ROLE MT_COCKPIT MT_COCKPIT_VM MT_COCKPIT_BAREMETAL; do
+    [[ -n ${!old:-} ]] && mt_log "WARNING: $old is no longer used (see MT_PLATFORM and MT_ROLES)"
+done
 
 run_module() {
     local dir=$1 name=$2

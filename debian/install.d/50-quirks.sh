@@ -10,7 +10,7 @@ set -eu
 # AF_VSOCK CID: Cannot assign requested address" and exits 1 each time.
 # It only provides SSH over vsock/AF_UNIX, which we don't use; sshd is
 # unaffected. Not needed on bare metal where it doesn't fail.
-if [[ $MT_ROLE == vm ]]; then
+if [[ $MT_PLATFORM == vm ]]; then
     install -d /etc/systemd/system-generators
     ln -sf /dev/null /etc/systemd/system-generators/systemd-ssh-generator
     mt_log "quirks: masked systemd-ssh-generator (no AF_VSOCK device)"

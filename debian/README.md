@@ -25,24 +25,47 @@ iVentoy ──► preseed/debian-13.cfg
 | `preseed/debian-13.cfg` | Template preseed to copy to iVentoy. |
 | `bootstrap.sh` | Fetched by `late_command`; downloads the repo and runs the install phase. |
 | `provision.sh <phase>` | Runs each `<phase>.d/*.sh` in order; a failing module doesn't stop the rest. |
-| `install.d/` | Installer-time modules: network, hostname, root SSH key + key-only sshd, packages, boot-warning quirks, optional Cockpit, console IP, first-boot unit. |
-| `firstboot.d/` | Modules that need a running system: NinjaOne. |
-| `lib/common.sh` | Shared helpers (logging, role detection, env loading). |
-| `packages/` | Package lists (`common.list`, `vm.list`, `baremetal.list`), one package per line. |
+| `install.d/` | Installer-time core modules: network, hostname, root SSH key + key-only sshd, packages, role install scripts, boot-warning quirks, console IP, first-boot unit. |
+| `firstboot.d/` | Core modules that need a running system: role first-boot scripts, NinjaOne. |
+| `lib/common.sh` | Shared helpers (logging, platform detection, role resolution, env loading). |
+| `roles/<role>/` | One folder per role: package lists and optional install/first-boot scripts (see Roles). |
 | `files/` | Files installed on the target (the first-boot systemd unit, console IP hook). |
 
 Add a step by dropping a numbered `*.sh` into `install.d/` or `firstboot.d/`.
-Modules source `lib/common.sh` and can use `$MT_ROLE` and `mt_var`.
+Modules source `lib/common.sh` and can use `$MT_PLATFORM`, `$MT_ACTIVE_ROLES` and `mt_var`.
 
-## Roles
+## Platform and roles
 
-`MT_ROLE` is `vm` or `baremetal`, detected with `systemd-detect-virt --vm`.
-Force it with `MT_ROLE=...` in `provision.env`. Packages are listed one per
-line in `packages/common.list` (every machine), `packages/vm.list` and
-`packages/baremetal.list`; edit those to change what gets installed. Libvirt's
-`default` NAT network is set to autostart on bare metal; bridged VM networking
-is not configured yet. `network-manager` is installed but leaves the NIC to
-ifupdown (Debian's default `[ifupdown] managed=false`), so existing config is unchanged.
+**Platform** is `vm` or `baremetal`, detected with `systemd-detect-virt --vm`
+(force it with `MT_PLATFORM`). It selects the per-platform lists and settings
+such as `MT_NINJA_TOKEN_VM`.
+
+**Roles** decide what a machine is for. The `base` role is always included;
+add more with `MT_ROLES` (space separated, every machine), `MT_ROLES_VM` or
+`MT_ROLES_BAREMETAL` (added to `MT_ROLES`). An unknown role is logged as an error and
+skipped, and the run is reported as failed so a typo doesn't go unnoticed.
+
+```
+roles/<role>/
+  common.list      packages for every platform
+  vm.list          extra packages on VMs
+  baremetal.list   extra packages on bare metal
+  install.sh       optional; runs in the installer chroot after packages are installed
+  firstboot.sh     optional; runs on first boot (services can run)
+```
+
+Lists are one package per line with `#` comments. Role scripts are bash, `set -eu`,
+idempotent, and get `$MT_PLATFORM`, `$MT_ROLE_NAME` and `$MT_ROLE_DIR`; they source
+`$MT_PROVISION_ROOT/lib/common.sh`. To add a role, create the folder. Roles:
+
+| Role | What it does |
+| --- | --- |
+| `base` | Always on. Tools for every machine (`curl`, `network-manager`, `parted`), `qemu-guest-agent` on VMs, libvirt/QEMU/OVMF/swtpm/`nfs-common` and SMART/NVMe tools on bare metal; sets libvirt's `default` NAT network to autostart. Bridged VM networking is not configured yet. |
+| `cockpit` | Cockpit web console, plus `cockpit-machines` on bare metal, and the `mt-cockpit` login user (see below). Typically `MT_ROLES_BAREMETAL='cockpit'`. |
+| `lamp` | Apache, MariaDB and PHP (with `rewrite` and `headers` enabled); services are enabled and checked at first boot. |
+
+`network-manager` is installed but leaves the NIC to ifupdown (Debian's default
+`[ifupdown] managed=false`), so existing config is unchanged.
 
 ## Console
 
@@ -63,15 +86,15 @@ block just above the `late_command` in the preseed, so that is the one place to 
 | Variable | Meaning |
 | --- | --- |
 | `MT_NINJA_TOKEN` | NinjaOne token ID for the org/location (the UUID in your installer URL). The agent is installed from the generic installer with `TOKENID=<token> dpkg -i`, like NinjaOne's own script. |
-| `MT_NINJA_TOKEN_VM`, `MT_NINJA_TOKEN_BAREMETAL` | Optional per-role override, e.g. to register VMs and hosts to different locations. |
+| `MT_NINJA_TOKEN_VM`, `MT_NINJA_TOKEN_BAREMETAL` | Optional per-platform override, e.g. to register VMs and hosts to different locations. |
 | `MT_NINJA_GENERIC_URL` | Generic installer URL (default: the Canadian instance, x86_64 only). |
 | `MT_NINJA_URL` (+ `_VM`, `_BAREMETAL`) | Alternative to the token: a pre-built per-location `.deb` URL (it embeds the token). Used only if no token is set, or on non-x86_64 machines where the generic installer isn't available (then the URL wins over the token). |
 | `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
 | `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
-| `MT_ROLE` | Optional `vm` / `baremetal` override. |
+| `MT_PLATFORM` | Optional `vm` / `baremetal` override (default: detected). |
+| `MT_ROLES`, `MT_ROLES_VM`, `MT_ROLES_BAREMETAL` | Extra roles, space separated (`base` is always on). E.g. `MT_ROLES_BAREMETAL='cockpit'`, `MT_ROLES='lamp'`. |
 | `MT_REF` | Optional branch or tag of this repo to provision from (default `main`). Handy for testing. |
-| `MT_COCKPIT`, `MT_COCKPIT_BAREMETAL`, `MT_COCKPIT_VM` | Set to `yes` to install Cockpit (off by default). Normally only `MT_COCKPIT_BAREMETAL=yes`. Leave unused ones empty: a role value (even `no`) overrides `MT_COCKPIT`. |
-| `MT_COCKPIT_ADMIN_HASH` | Crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
+| `MT_COCKPIT_ADMIN_HASH` | For the `cockpit` role: crypted password (`mkpasswd -m yescrypt`) for the `mt-cockpit` sudo user that Cockpit logs in as. |
 
 ## Accounts and access
 
@@ -88,9 +111,8 @@ as a recovery path. Access is root over SSH with the key in
 NinjaOne are both unavailable, log in at the hypervisor console with the root
 password.
 
-**Cockpit** is opt-in (`install.d/60-cockpit.sh`, installs `cockpit` and
-`cockpit-machines`; libvirt itself comes from the bare-metal package list). Cockpit disallows root logins and
-doesn't use SSH keys, so enabling it also creates a `mt-cockpit` sudo user whose
+**Cockpit** is the opt-in `cockpit` role. Cockpit disallows root logins and
+doesn't use SSH keys, so the role also creates a `mt-cockpit` sudo user whose
 password comes from `MT_COCKPIT_ADMIN_HASH`. SSH password login stays off for
 that user. Without the hash, Cockpit installs but nobody can log in.
 

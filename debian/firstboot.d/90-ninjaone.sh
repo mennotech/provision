@@ -4,11 +4,11 @@
 # Preferred: the generic installer plus a registration token, exactly like
 # NinjaOne's own Linux script (curl the generic .deb, then `TOKENID=... dpkg -i`).
 #   MT_NINJA_TOKEN         token ID for the org/location (the UUID in the installer URL)
-#   MT_NINJA_TOKEN_<ROLE>  optional per-role override (VM / BAREMETAL)
+#   MT_NINJA_TOKEN_<PLATFORM>  optional per-platform override (VM / BAREMETAL)
 #   MT_NINJA_GENERIC_URL   generic installer URL (default: the Canadian instance)
 #
 # Alternative: a pre-built per-location installer URL, no token needed.
-#   MT_NINJA_URL, MT_NINJA_URL_<ROLE>
+#   MT_NINJA_URL, MT_NINJA_URL_<PLATFORM>
 #
 # Runs at first boot rather than in the installer chroot because the agent
 # registers itself and starts a service on install.

@@ -1,0 +1,2 @@
+# Cockpit extras for bare-metal hosts: manage libvirt VMs from the console.
+cockpit-machines

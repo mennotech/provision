@@ -21,12 +21,15 @@ installs (bare metal and VMs) driven from an iVentoy preseed. See
 ## Layout and conventions (debian/)
 
 - `provision.sh install|firstboot` runs `install.d/*.sh` / `firstboot.d/*.sh` in
-  order. Add a step by adding a numbered script. Packages go in
-  `debian/packages/*.list`, not in a script. A failing module doesn't stop the
+  order. Add a step by adding a numbered script. What a machine is for lives in
+  roles (`debian/roles/<role>/`: `common|vm|baremetal.list` plus optional
+  `install.sh` / `firstboot.sh`); `base` is always on, others come from
+  `MT_ROLES*`. Packages go in the role's `.list` files, not in a script. A failing module doesn't stop the
   others; failed `install.d` modules are retried at first boot.
 - Modules are bash, `set -eu`, source `lib/common.sh`, log with `mt_log`, and must
-  be idempotent. Role (`vm` / `baremetal`) is in `$MT_ROLE`; use `mt_var NAME` for
-  per-role settings (`MT_NAME_<ROLE>` overrides `MT_NAME`).
+  be idempotent. Platform (`vm` / `baremetal`) is in `$MT_PLATFORM`, active roles in
+  `$MT_ACTIVE_ROLES`; use `mt_var NAME` for per-platform settings
+  (`MT_NAME_<PLATFORM>` overrides `MT_NAME`).
 - `install.d` runs in the installer's chroot: no running systemd, and the netinst
   CD is still in apt sources. Put anything needing a booted system in `firstboot.d`.
 - Settings reach the machine through `/etc/mennotech/provision.env`, written by the
@@ -38,7 +41,7 @@ No CI. Test modules in a container (podman here needs `--network host`):
 
 ```sh
 podman run --rm --network host -v "$PWD/debian:/opt/mennotech/provision/debian:ro" \
-  -e MT_ROLE=vm -e MT_PROVISION_ROOT=/opt/mennotech/provision/debian \
+  -e MT_PLATFORM=vm -e MT_PROVISION_ROOT=/opt/mennotech/provision/debian \
   -e MT_LOG_FILE=/tmp/log debian:trixie bash /opt/mennotech/provision/debian/install.d/40-packages.sh
 ```
 
