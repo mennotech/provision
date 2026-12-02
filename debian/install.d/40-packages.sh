@@ -14,7 +14,7 @@ packages=()
 for list in common "$MT_ROLE"; do
     file=$MT_PROVISION_ROOT/packages/$list.list
     [[ -r $file ]] || { mt_log "packages: missing $file"; exit 1; }
-    while read -r pkg _; do
+    while read -r pkg _ || [[ -n $pkg ]]; do
         [[ -z $pkg || $pkg == \#* ]] && continue
         packages+=("$pkg")
     done < "$file"
