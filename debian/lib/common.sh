@@ -45,7 +45,7 @@ mt_var() {
 # 1 for an unknown role, a missing dependency or a dependency cycle; the roles
 # that do exist are still added so one typo doesn't drop the rest.
 mt_add_role() {
-    local role=$1 chain=${2:-} dir dep rc=0
+    local role=$1 chain=${2:-} dir dep deps rc=0
     dir=$MT_PROVISION_ROOT/roles/$role
     if [[ ! $role =~ ^[a-z0-9][a-z0-9-]*$ || ! -d $dir ]]; then
         mt_log "ERROR: unknown role '$role'${chain:+ (needed by${chain})}, skipping"
@@ -57,8 +57,9 @@ mt_add_role() {
         return 1
     fi
     if [[ -r $dir/depends ]]; then
-        # shellcheck disable=SC2013 # word splitting on whitespace is intended
-        for dep in $(grep -v '^[[:space:]]*#' "$dir/depends"); do
+        # Strip comments (whole-line and trailing) before splitting on whitespace.
+        deps=$(sed 's/#.*//' "$dir/depends")
+        for dep in $deps; do
             mt_add_role "$dep" "$chain $role" || rc=1
         done
     fi
