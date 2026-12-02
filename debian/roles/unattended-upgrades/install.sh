@@ -15,7 +15,6 @@ EOF
 cat > /etc/apt/apt.conf.d/52mennotech-unattended-upgrades <<'EOF'
 // Managed by mennotech provisioning: patch, but leave reboots to an operator.
 Unattended-Upgrade::Automatic-Reboot "false";
-Unattended-Upgrade::Remove-Unused-Dependencies "true";
 EOF
 
 mt_log "unattended-upgrades: automatic security updates enabled, no automatic reboot"

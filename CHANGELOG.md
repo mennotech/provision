@@ -8,6 +8,10 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+### Changed
+- `unattended-upgrades` no longer sets `Remove-Unused-Dependencies`, so Debian's
+  default (off) applies and unattended runs don't uninstall packages.
+
 ## [0.1.2] - 2026-12-02
 
 No changes needed in existing setups.
