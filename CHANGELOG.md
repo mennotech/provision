@@ -12,6 +12,9 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 - The preseed lists every provisioning setting with its default in one
   documented block, and `MT_REF` alone now pins the `bootstrap.sh` and repository
   download (the preseed no longer hard-codes `main`).
+- NinjaOne installs from the generic installer with a token (`MT_NINJA_TOKEN`,
+  optionally per role), as in NinjaOne's own Linux script. `MT_NINJA_URL` still
+  works as an alternative. Completion is judged by dpkg package state.
 
 ## [0.0.1] - 2026-12-01
 

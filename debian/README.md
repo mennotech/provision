@@ -54,8 +54,10 @@ block just above the `late_command` in the preseed, so that is the one place to 
 
 | Variable | Meaning |
 | --- | --- |
-| `MT_NINJA_URL` | NinjaOne Linux installer (`.deb`) download URL, which embeds the org/location token. |
-| `MT_NINJA_URL_VM`, `MT_NINJA_URL_BAREMETAL` | Optional per-role override of `MT_NINJA_URL`. |
+| `MT_NINJA_TOKEN` | NinjaOne token ID for the org/location (the UUID in your installer URL). The agent is installed from the generic installer with `TOKENID=<token> dpkg -i`, like NinjaOne's own script. |
+| `MT_NINJA_TOKEN_VM`, `MT_NINJA_TOKEN_BAREMETAL` | Optional per-role override, e.g. to register VMs and hosts to different locations. |
+| `MT_NINJA_GENERIC_URL` | Generic installer URL (default: the Canadian instance, x86_64 only). |
+| `MT_NINJA_URL` (+ `_VM`, `_BAREMETAL`) | Alternative to the token: a pre-built per-location `.deb` URL (it embeds the token). Used only if no token is set. |
 | `MT_SSH_KEY` | Optional extra public key for `/root/.ssh/authorized_keys`. The standard key (`mt-prov-2022`) comes from `files/authorized_keys`. |
 | `MT_HOSTNAME`, `MT_DOMAIN` | Optional. Otherwise a placeholder hostname (`localhost`, `unassigned-hostname`) becomes `mt-vm-<mac6>` / `mt-bm-<mac6>`; domain defaults to `mennotech.net`. |
 | `MT_ROLE` | Optional `vm` / `baremetal` override. |
@@ -82,7 +84,7 @@ that user. Without the hash, Cockpit installs but nobody can log in.
 
 Copy `preseed/debian-13.cfg` to the iVentoy scripts directory and edit the
 settings in its `late_command`. At minimum replace
-`REPLACE_ME_NINJAONE_INSTALLER_URL` with your NinjaOne installer URL. Values
+`REPLACE_ME_NINJAONE_TOKEN` with your NinjaOne token ID. Values
 can't contain `'` or `"`; write each `$` in `MT_COCKPIT_ADMIN_HASH` as `\$`.
 
 ## Logs and re-running
