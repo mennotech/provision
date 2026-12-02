@@ -1,0 +1,8 @@
+#!/bin/sh
+# Redraw the console login prompt so the IPv4 address in /etc/issue.d is current.
+# Installed as an ifupdown if-up.d hook and a NetworkManager dispatcher script;
+# agetty only reads the issue files when it draws the prompt, which is usually
+# before DHCP has finished.
+[ "${IFACE:-$1}" = lo ] && exit 0
+agetty --reload >/dev/null 2>&1 || true
+exit 0

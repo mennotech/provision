@@ -1,0 +1,5 @@
+# Packages for every machine. One per line; # starts a comment.
+curl
+ca-certificates
+network-manager
+parted

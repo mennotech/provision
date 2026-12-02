@@ -21,7 +21,8 @@ installs (bare metal and VMs) driven from an iVentoy preseed. See
 ## Layout and conventions (debian/)
 
 - `provision.sh install|firstboot` runs `install.d/*.sh` / `firstboot.d/*.sh` in
-  order. Add a step by adding a numbered script. A failing module doesn't stop the
+  order. Add a step by adding a numbered script. Packages go in
+  `debian/packages/*.list`, not in a script. A failing module doesn't stop the
   others; failed `install.d` modules are retried at first boot.
 - Modules are bash, `set -eu`, source `lib/common.sh`, log with `mt_log`, and must
   be idempotent. Role (`vm` / `baremetal`) is in `$MT_ROLE`; use `mt_var NAME` for

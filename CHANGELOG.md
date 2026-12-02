@@ -8,6 +8,20 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-12-02
+
+### Added
+- `network-manager` and `parted` (needed by NinjaOne) on every machine.
+- The console login prompt shows the machine's IPv4 address
+  (`install.d/70-console-ip.sh`), refreshed when the network comes up.
+
+### Changed
+- Packages now live in `debian/packages/{common,vm,baremetal}.list`, one per
+  line, instead of arrays in `40-packages.sh`.
+
+### Fixed
+- The last package in a list without a trailing newline is no longer skipped.
+
 ## [0.0.2] - 2026-12-01
 
 Upgrading from 0.0.1: replace your copy of `debian/preseed/debian-13.cfg`.
@@ -59,6 +73,7 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/mennotech/provision/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/mennotech/provision/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/mennotech/provision/releases/tag/v0.0.1
