@@ -8,13 +8,23 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-01
+
+Upgrading from 0.0.1: replace your copy of `debian/preseed/debian-13.cfg`.
+It now requires a root password hash (`passwd/root-password-crypted`) and prefers
+`MT_NINJA_TOKEN` (an existing `MT_NINJA_URL` still works).
+
 ### Changed
 - The preseed lists every provisioning setting with its default in one
   documented block, and `MT_REF` alone now pins the `bootstrap.sh` and repository
   download (the preseed no longer hard-codes `main`).
 - NinjaOne installs from the generic installer with a token (`MT_NINJA_TOKEN`,
   optionally per role), as in NinjaOne's own Linux script. `MT_NINJA_URL` still
-  works as an alternative. Completion is judged by dpkg package state.
+  works as an alternative (and is used instead of the token on non-x86_64,
+  where the generic installer isn't available). Completion is judged by dpkg
+  package state.
+- Cockpit role settings (`MT_COCKPIT_VM`, `MT_COCKPIT_BAREMETAL`) default to
+  empty so a global `MT_COCKPIT=yes` is not overridden by a role `no`.
 
 ### Fixed
 - `40-packages.sh` no longer aborts when `apt-get update` errors on the
@@ -49,5 +59,6 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/mennotech/provision/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/mennotech/provision/releases/tag/v0.0.1
