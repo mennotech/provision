@@ -8,6 +8,20 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+Nothing to change in existing setups. To get automatic security updates on new
+machines, add `unattended-upgrades` to `MT_ROLES` (the new preseed does).
+
+### Added
+- `unattended-upgrades` role: automatic security updates, no automatic reboot.
+  The preseed's default `MT_ROLES` is now `'ninjaone unattended-upgrades'`.
+
+### Changed
+- `lamp` role hardens Apache (`ServerTokens Prod`, no signature, no `TRACE`, no
+  directory listings) and PHP (`expose_php`, `display_errors`,
+  `allow_url_include` off; HttpOnly and strict-mode session cookies).
+
 ## [0.1.0] - 2026-12-02
 
 Upgrading from 0.0.3: update your copy of `debian/preseed/debian-13.cfg`. The
@@ -100,7 +114,8 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/mennotech/provision/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/mennotech/provision/compare/v0.0.3...v0.1.0
 [0.0.3]: https://github.com/mennotech/provision/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/mennotech/provision/compare/v0.0.1...v0.0.2
