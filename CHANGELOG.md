@@ -17,6 +17,8 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
   works as an alternative. Completion is judged by dpkg package state.
 
 ### Fixed
+- `40-packages.sh` no longer aborts when `apt-get update` errors on the
+  installer's CD source; the install step still fails if the mirrors are unreachable.
 - Removed `preseed/early_command` (`kill-all-dhcp; netcfg`) from the preseed; it
   doesn't work under iVentoy. `install.d/10-network.sh` handles the NIC instead.
 - The preseed now takes a real root password hash instead of `!`. d-i treats a
