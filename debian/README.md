@@ -39,7 +39,7 @@ Modules source `lib/common.sh` and can use `$MT_ROLE` and `mt_var`.
 Force it with `MT_ROLE=...` in `provision.env`. Role package lists are at the
 top of `install.d/40-packages.sh` (VMs get `qemu-guest-agent`; bare metal gets
 `smartmontools nvme-cli lm-sensors` plus libvirt/QEMU: `libvirt-daemon-system
-libvirt-clients qemu-utils ovmf swtpm nfs-common`; NFS is for qcow2 images on the NAS). Libvirt's `default` NAT network is set to
+libvirt-clients qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools nfs-common`; NFS is for qcow2 images on the NAS). Libvirt's `default` NAT network is set to
 autostart; bridged VM networking is not configured yet.
 
 ## Site configuration
@@ -92,6 +92,10 @@ Everything logs to `/var/log/mennotech-provision.log`. To re-run on a machine:
 ```
 
 The first-boot unit is skipped once `/var/lib/mennotech/firstboot.done` exists.
+Install modules that fail in the installer are listed in
+`/var/lib/mennotech/install-failed` and retried at the start of first boot, so
+`firstboot.done` is only written once they and the first-boot modules all pass.
+NinjaOne is tracked by `/var/lib/mennotech/ninjaone.done`.
 
 ## Boot warnings fixed by `install.d/50-quirks.sh`
 

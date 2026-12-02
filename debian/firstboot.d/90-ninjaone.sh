@@ -16,7 +16,8 @@ if [[ -z $url ]]; then
     exit 0
 fi
 
-if [[ -d /opt/NinjaRMMAgent ]]; then
+marker=/var/lib/mennotech/ninjaone.done
+if [[ -e $marker ]]; then
     mt_log "ninjaone: agent already installed"
     exit 0
 fi
@@ -31,5 +32,9 @@ curl -fsSL --retry 10 --retry-delay 15 --retry-connrefused -o "$pkg" "$url"
 mt_log "ninjaone: installing agent"
 DEBIAN_FRONTEND=noninteractive apt-get install -y "$pkg"
 
+# apt-get succeeded, so the package is fully configured. The marker, not the
+# presence of /opt/NinjaRMMAgent, is what stops retries: a failed postinst can
+# leave that directory behind.
 [[ -d /opt/NinjaRMMAgent ]] || { mt_log "ninjaone: install finished but /opt/NinjaRMMAgent missing"; exit 1; }
+date -u +%FT%TZ > "$marker"
 mt_log "ninjaone: agent installed"

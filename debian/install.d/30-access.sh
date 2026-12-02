@@ -39,9 +39,14 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 EOF
 
-if command -v sshd >/dev/null && ! sshd -t; then
-    rm -f "$dropin"
-    mt_log "access: sshd config test failed, removed $dropin"
-    exit 1
+if command -v sshd >/dev/null; then
+    # The privilege-separation dir is normally created by ssh.service, which
+    # hasn't run in the installer chroot; without it sshd -t fails on valid config.
+    install -d -m 755 /run/sshd
+    if ! sshd -t; then
+        rm -f "$dropin"
+        mt_log "access: sshd config test failed, removed $dropin"
+        exit 1
+    fi
 fi
 mt_log "access: sshd set to key-only"

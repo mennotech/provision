@@ -6,7 +6,7 @@ set -eu
 
 common=(curl ca-certificates)
 vm=(qemu-guest-agent)
-baremetal=(smartmontools nvme-cli lm-sensors libvirt-daemon-system libvirt-clients qemu-utils ovmf swtpm nfs-common)
+baremetal=(smartmontools nvme-cli lm-sensors libvirt-daemon-system libvirt-clients qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools nfs-common)
 
 case $MT_ROLE in
     vm) packages=("${common[@]}" "${vm[@]}") ;;

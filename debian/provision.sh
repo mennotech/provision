@@ -5,8 +5,9 @@
 #   provision.sh firstboot   on the first real boot (systemd unit, see files/)
 #
 # A failing module does not stop the others; the exit status is non-zero if
-# any failed. The firstboot phase only marks itself done when all succeed, so
-# the unit retries on the next boot otherwise.
+# any failed. Failed install modules are recorded and retried at the start of
+# the firstboot phase. The firstboot phase only marks itself done when
+# everything succeeds, so the unit retries on the next boot otherwise.
 set -u
 
 phase=${1:-}
@@ -23,21 +24,48 @@ mt_load_env
 mt_detect_role
 export MT_ROLE MT_PROVISION_ROOT="$root" MT_PHASE="$phase"
 
+state=/var/lib/mennotech
+retry_file=$state/install-failed
+install -d "$state"
+
 mt_log "phase=$phase role=$MT_ROLE"
 
 failed=0
+
+run_module() {
+    local dir=$1 name=$2
+    mt_log "--> $dir.d/$name"
+    if bash "$root/$dir.d/$name"; then
+        return 0
+    fi
+    mt_log "ERROR: $dir.d/$name failed"
+    return 1
+}
+
+if [[ $phase == install ]]; then
+    : > "$retry_file"
+elif [[ -s $retry_file ]]; then
+    mapfile -t pending < "$retry_file"
+    : > "$retry_file"
+    mt_log "retrying failed install modules: ${pending[*]}"
+    for name in "${pending[@]}"; do
+        if ! run_module install "$name"; then
+            echo "$name" >> "$retry_file"
+            failed=1
+        fi
+    done
+fi
+
 for module in "$root/$phase.d"/*.sh; do
     name=$(basename "$module")
-    mt_log "--> $name"
-    if ! bash "$module"; then
-        mt_log "ERROR: $name failed"
+    if ! run_module "$phase" "$name"; then
         failed=1
+        [[ $phase == install ]] && echo "$name" >> "$retry_file"
     fi
 done
 
 if [[ $phase == firstboot && $failed -eq 0 ]]; then
-    install -d /var/lib/mennotech
-    date -u +%FT%TZ > /var/lib/mennotech/firstboot.done
+    date -u +%FT%TZ > "$state/firstboot.done"
 fi
 
 mt_log "phase=$phase finished (failed=$failed)"
