@@ -18,6 +18,22 @@ No changes needed in existing setups.
   `scripts/fetch-debian.sh` downloads and verifies the netboot files. See
   `pxe/README.md`.
 
+## [0.2.0] - 2026-12-04
+
+Upgrading from 0.1.x: update your copy of `debian/preseed/debian-13.cfg`. Replace the
+`d-i partman-auto/disk string /dev/$$VT_LINUX_DISK_MAX_SIZE$$` line with the new
+`d-i partman/early_command` block (or copy the new template and re-apply your
+`REPLACE_ME` values and settings).
+
+### Changed
+- The preseed no longer depends on iVentoy: the target disk (largest
+  non-removable `sd*`, `vd*` or `nvme*` disk) is chosen by a
+  `partman/early_command` instead of iVentoy's `$$VT_LINUX_DISK_MAX_SIZE$$`
+  variable, so the file can be served as-is by any HTTP server.
+- GRUB is installed to the same disk (`grub-installer/bootdev`); before, with
+  more than one disk, "default" picked the first one and the install could fail
+  at "Install the GRUB boot loader".
+
 ## [0.1.3] - 2026-12-02
 
 No changes needed in existing setups.
@@ -141,7 +157,8 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mennotech/provision/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/mennotech/provision/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/mennotech/provision/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/mennotech/provision/compare/v0.1.0...v0.1.1
