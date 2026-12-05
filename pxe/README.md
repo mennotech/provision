@@ -220,6 +220,53 @@ See [examples/dhcp/dnsmasq.conf](examples/dhcp/dnsmasq.conf).
 | filename / option 67 | `debian-installer/amd64/bootnetx64.efi` |
 | match | option 93 = 7 or 9 |
 
+### DHCP servers that only send option 67 (UniFi)
+
+The boot filename can travel in two places in a DHCP reply: the BOOTP header's
+128-byte `file` field (the original BOOTP slot) and DHCP option 67. The firmware
+reads either, but **shim reads only the `file` field**: it loads `grubx64.efi`
+from the same directory as the boot file named there. If that field is empty,
+shim asks for `/grubx64.efi` at the TFTP root, gets "file not found", and the
+boot stops after `Fetching Netboot Image grubx64.efi`.
+
+dnsmasq, ISC dhcpd and Kea fill the `file` field. **UniFi does not.** With
+Network Boot set to `10.0.2.166` / `debian-installer/amd64/bootnetx64.efi`, a
+UniFi gateway replied (OFFER and ACK alike):
+
+```
+BOOTP header  siaddr (next server)  10.0.2.166
+              sname  (64 bytes)     all zero
+              file   (128 bytes)    all zero
+DHCP options  53 message type       OFFER / ACK
+              54 server identifier  10.0.2.1
+              67 boot file name     "debian-installer/amd64/bootnetx64.efi"
+              (plus 1, 3, 6, 15, 51, 58, 59; no 66, no 52 "option overload")
+```
+
+UniFi's custom DHCP options can't help: they add numbered options, and the
+`file` field isn't one. For such servers, enable the fallback in the config:
+
+```yaml
+tftp:
+  bare_name_dir: debian-installer/amd64
+```
+
+A request for a bare file name (no directory) that isn't in the TFTP root is
+then served from that directory, so `/grubx64.efi` gets Debian's GRUB. It is off
+by default; with it off, the server logs a hint on a failed `/grubx64.efi`.
+Implications:
+
+- It affects only bare names missing from the root. Paths with a directory and
+  files that exist at the root are unchanged, and `os.Root` still confines it.
+- There is one first-stage chain: every client whose shim loses its directory
+  gets the GRUB from `bare_name_dir`. Fine while all clients boot Debian's shim
+  (the menu chooses the OS); if you ever add a second TFTP chain (another
+  distro's shim as a DHCP boot file), its shim would get the wrong GRUB, and
+  under Secure Boot that GRUB is rejected. Use a DHCP server that fills `file`
+  for that, or put that chain's file at the TFTP root.
+- UniFi's Network Boot can't match option 93, so every network-booting client
+  on that network gets the UEFI x64 shim; legacy BIOS clients fail to boot it.
+
 
 ## Firewall
 
@@ -319,6 +366,10 @@ Run with `log.level: debug` to see every request.
   first `bootnetx64.efi` transfer "aborted by client" (the firmware's size probe).
 - **Nothing in the log:** DHCP isn't pointing here (`next-server`, option 93
   match), or UDP 69 is blocked.
+- **Boot stops after `Fetching Netboot Image grubx64.efi` / "file not found"**,
+  and the log shows a `tftp` miss for `grubx64.efi` (no directory): the DHCP
+  server sends the boot file only as option 67. Set `tftp.bare_name_dir` (see
+  "DHCP servers that only send option 67").
 - **shim loads, then nothing:** TFTP data ports blocked (see Firewall).
 - **"Could not load the menu":** GRUB can't reach `http://<server>/grub/menu.cfg`;
   check TCP 80, `http.listen`, and `http.advertise` if the HTTP address differs

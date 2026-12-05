@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"os"
@@ -37,6 +38,9 @@ type TFTP struct {
 	Listen     string `yaml:"listen"`
 	MaxBlksize int    `yaml:"max_blksize"`
 	SinglePort bool   `yaml:"single_port"`
+	// BareNameDir, if set, is searched for a bare file name that isn't in
+	// the TFTP root (for DHCP servers that send the boot file only as option 67).
+	BareNameDir string `yaml:"bare_name_dir"`
 }
 
 type Storage struct {
@@ -100,6 +104,9 @@ func (c *Config) Validate() error {
 	if err := checkListen(c.TFTP.Listen); err != nil {
 		errs = append(errs, fmt.Errorf("tftp.listen: %w", err))
 	}
+	if d := c.TFTP.BareNameDir; d != "" && (!fs.ValidPath(d) || d == ".") {
+		errs = append(errs, fmt.Errorf("tftp.bare_name_dir: %q must be a relative path inside the TFTP root, e.g. debian-installer/amd64", d))
+	}
 	if c.TFTP.MaxBlksize < 513 || c.TFTP.MaxBlksize > 65464 {
 		errs = append(errs, fmt.Errorf("tftp.max_blksize: %d is outside 513..65464", c.TFTP.MaxBlksize))
 	}
@@ -118,6 +125,11 @@ func (c *Config) Validate() error {
 		for _, dir := range []string{c.TFTPRoot(), c.ImagesRoot()} {
 			if err := checkDir(dir); err != nil {
 				errs = append(errs, fmt.Errorf("storage.root: %w", err))
+			}
+		}
+		if d := c.TFTP.BareNameDir; d != "" && fs.ValidPath(d) && d != "." {
+			if err := checkDir(filepath.Join(c.TFTPRoot(), d)); err != nil {
+				errs = append(errs, fmt.Errorf("tftp.bare_name_dir: %w", err))
 			}
 		}
 	}

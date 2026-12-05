@@ -15,6 +15,11 @@ No changes needed in existing setups.
   (`pxe/examples/podman/provision-pxe.container`) to run `provision-pxe` in a
   container with host networking; see "Or run it in a container" in
   `pxe/README.md`.
+- pxe: `tftp.bare_name_dir` (off by default) for DHCP servers that send the
+  boot file only as option 67 and leave the BOOTP `file` field empty, such as
+  UniFi. Shim then asks for `/grubx64.efi`; with
+  `bare_name_dir: debian-installer/amd64` it is served from there. See "DHCP
+  servers that only send option 67" in `pxe/README.md`.
 
 ## [0.2.1] - 2026-12-04
 
