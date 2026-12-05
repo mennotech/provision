@@ -1,0 +1,31 @@
+# Podman quadlet for provision-pxe. Copy to /etc/containers/systemd/, then:
+#   systemctl daemon-reload && systemctl start provision-pxe
+#
+# Host networking: TFTP data comes from ephemeral UDP ports and the server
+# needs the clients' real addresses, so port mapping doesn't work.
+# The container runs as root with every capability dropped except binding
+# ports below 1024, a read-only root filesystem and read-only mounts. Root
+# without CAP_DAC_OVERRIDE reads files only through their owner/group/other
+# bits, so preseed.cfg (0640 root:...) stays readable.
+[Unit]
+Description=Mennotech PXE boot server (TFTP + HTTP)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=localhost/provision-pxe:latest
+ContainerName=provision-pxe
+Network=host
+DropCapability=all
+AddCapability=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ReadOnly=true
+Volume=/srv/provision:/srv/provision:ro
+Volume=/etc/provision-pxe:/etc/provision-pxe:ro
+
+[Service]
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

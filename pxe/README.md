@@ -33,7 +33,8 @@ pxe/
 ├── internal/server/          HTTP, TFTP, run/shutdown
 ├── scripts/fetch-debian.sh   downloads and verifies the netboot files
 ├── config.example.yaml
-├── examples/                 boot.cfg, DHCP and libvirt examples
+├── Containerfile             container image (see "Or run it in a container")
+├── examples/                 boot.cfg, DHCP, libvirt and Podman quadlet examples
 └── systemd/                  provision-pxe.service, fetch-debian.service/.timer
 ```
 
@@ -87,6 +88,35 @@ The unit runs as `provision-pxe` with only `CAP_NET_BIND_SERVICE` (ports 69 and
 Logs go to the journal, one line per request: `journalctl -u provision-pxe`.
 
 To update the server, `git pull` and rebuild; `systemctl restart provision-pxe`.
+
+### Or run it in a container (Podman)
+
+The image holds only the binary (distroless, about 10 MB); `/srv/provision` and
+the config stay on the host and are mounted read-only. It must use **host
+networking**: TFTP data comes from ephemeral UDP ports and the server needs the
+clients' real addresses, which port mapping breaks. The quadlet drops every
+capability except `CAP_NET_BIND_SERVICE` and makes the root filesystem read-only.
+
+```sh
+git clone https://github.com/mennotech/provision.git && cd provision/pxe
+podman build -t localhost/provision-pxe:latest .
+
+install -d -m 0755 /srv/provision/tftp /srv/provision/images /etc/provision-pxe
+scripts/fetch-debian.sh                       # on the host (needs curl, sqv or gpgv)
+install -m 0644 examples/images/Debian/13/boot.cfg /srv/provision/images/Debian/13/
+cp ../debian/preseed/debian-13.cfg /srv/provision/images/Debian/13/preseed.cfg
+editor /srv/provision/images/Debian/13/preseed.cfg      # replace the REPLACE_ME values
+chmod 0600 /srv/provision/images/Debian/13/preseed.cfg  # root-owned; the container runs as root
+install -m 0644 config.example.yaml /etc/provision-pxe/config.yaml
+
+install -m 0644 examples/podman/provision-pxe.container /etc/containers/systemd/
+systemctl daemon-reload && systemctl start provision-pxe   # quadlet units start at boot via [Install]
+curl -s http://localhost/grub/menu.cfg
+```
+
+To update: `git pull`, rebuild the image, `systemctl restart provision-pxe`.
+Logs: `journalctl -u provision-pxe`. The monthly `fetch-debian` timer below
+works the same way on the host.
 
 ### Keep the netboot files current
 

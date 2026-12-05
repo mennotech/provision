@@ -8,6 +8,14 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+No changes needed in existing setups.
+
+### Added
+- pxe: `Containerfile` and a Podman quadlet
+  (`pxe/examples/podman/provision-pxe.container`) to run `provision-pxe` in a
+  container with host networking; see "Or run it in a container" in
+  `pxe/README.md`.
+
 ## [0.2.1] - 2026-12-04
 
 No changes needed in existing setups.

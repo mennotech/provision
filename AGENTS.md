@@ -46,6 +46,8 @@ installs (bare metal and VMs) network-booted by the PXE server in `pxe/`. See
   The menu's default must stay "Boot from local disk"; only GRUB built-in commands
   work with Secure Boot on. All file access goes through `os.Root`.
 - No binaries in the repo; `scripts/fetch-debian.sh` downloads the netboot files.
+- `pxe/Containerfile` + `examples/podman/provision-pxe.container` run it in Podman;
+  it needs host networking (TFTP ephemeral ports, real client addresses).
 - Checks (from `pxe/`): `gofmt -l .` (empty), `go vet ./...`, `go test ./...`,
   `shellcheck scripts/fetch-debian.sh`. Golden menus: `go test ./internal/menu -update`.
   Changelog entries for it are prefixed `pxe:`.
