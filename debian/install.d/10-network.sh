@@ -4,7 +4,8 @@
 # Under iVentoy the installer's NIC is configured by the initrd, so d-i's netcfg
 # never completes and the target is left with a loopback-only
 # /etc/network/interfaces (see debian/README.md). Write a DHCP stanza ourselves
-# when nothing else is configured.
+# when nothing else is configured. Under real netboot netcfg completes and this
+# is a no-op.
 set -eu
 # shellcheck source=../lib/common.sh
 . "$(dirname "$0")/../lib/common.sh"
