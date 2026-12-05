@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the Debian netboot files for provision-pxe
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/fetch-debian.sh

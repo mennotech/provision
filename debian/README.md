@@ -7,7 +7,7 @@ directory, which install the management tooling (currently NinjaOne, via the `ni
 ## How it works
 
 ```
-iVentoy or PXE server ──► preseed/debian-13.cfg
+PXE server ──► preseed/debian-13.cfg
               │  late_command: write /etc/mennotech/provision.env (site secrets)
               │                curl bootstrap.sh | sh   (inside the target chroot)
               ▼
@@ -22,7 +22,7 @@ iVentoy or PXE server ──► preseed/debian-13.cfg
 
 | Path | Purpose |
 | --- | --- |
-| `preseed/debian-13.cfg` | Template preseed to copy to iVentoy or the PXE server. |
+| `preseed/debian-13.cfg` | Template preseed to copy to the PXE server. |
 | `bootstrap.sh` | Fetched by `late_command`; downloads the repo and runs the install phase. |
 | `provision.sh <phase>` | Runs each `<phase>.d/*.sh` in order; a failing module doesn't stop the rest. |
 | `install.d/` | Installer-time core modules: network, hostname, root SSH key + key-only sshd, packages, role install scripts, boot-warning quirks, console IP, first-boot unit. |
@@ -125,9 +125,9 @@ doesn't use SSH keys, so the role also creates a `mt-cockpit` sudo user whose
 password comes from `MT_COCKPIT_ADMIN_HASH`. SSH password login stays off for
 that user. Without the hash, Cockpit installs but nobody can log in.
 
-Copy `preseed/debian-13.cfg` to the iVentoy scripts directory (or, with the PXE
-server in `pxe/`, to `/srv/provision/images/Debian/13/preseed.cfg`) and
-edit the settings in its `late_command`. At minimum replace
+Copy `preseed/debian-13.cfg` to `/srv/provision/images/Debian/13/preseed.cfg` on
+the PXE server (see [`pxe/`](../pxe/README.md)) and edit the settings in its
+`late_command`. At minimum replace
 `REPLACE_ME_ROOT_PASSWORD_HASH` (at `passwd/root-password-crypted`) with a hash from
 `mkpasswd -m yescrypt` (written as-is there, no `\$` escaping) and
 `REPLACE_ME_NINJAONE_TOKEN` with your NinjaOne token ID. Values
@@ -158,24 +158,18 @@ NinjaOne is tracked by `/var/lib/mennotech/ninjaone.done`.
 - `blkmapd: open pipe file /run/rpc_pipefs/nfs/blocklayout failed`: `nfs-blkmap.service`
   (pNFS block layout, from `nfs-common`) is masked when present.
 
-## Why the scripts write the network config
+## Network config and hostname
 
-With iVentoy the installer's NIC is configured by the initrd (`dhclient`)
-before d-i starts, and d-i's `netcfg` step then never completes
-(`netcfg: copy-config: /tmp/connection_type not found: netcfg did not
-complete`). The installed system ends up with a loopback-only
-`/etc/network/interfaces` and the hostname `localhost`. `install.d/10-network.sh`
-and `install.d/20-hostname.sh` repair both when that has happened. Under real
-netboot (the PXE server) netcfg completes, so `10-network.sh` leaves the
-interface config alone; `20-hostname.sh` still replaces the placeholder
-`unassigned-hostname` (or applies `MT_HOSTNAME`) as usual.
+d-i's `netcfg` normally writes the installed system's interface config.
+`install.d/10-network.sh` is a fallback: if the target has no interface besides
+loopback (netcfg didn't complete), it adds a DHCP stanza for the primary NIC.
+`install.d/20-hostname.sh` replaces the placeholder `unassigned-hostname` with
+`mt-<vm|bm>-<mac6>` (or applies `MT_HOSTNAME`).
 
 ## Disk selection
 
 The preseed wipes the largest non-removable `sd*`, `vd*` or `nvme*` disk. A
 `partman/early_command` picks it from `/sys/block` and sets `partman-auto/disk`
 and `grub-installer/bootdev` (GRUB's "default" would be the first disk, which
-fails when that isn't the install disk);
-this replaces iVentoy's `$$VT_LINUX_DISK_MAX_SIZE$$` variable, so the same
-preseed works with any boot server. USB sticks (removable) are skipped; a USB
+fails when that isn't the install disk). USB sticks (removable) are skipped; a USB
 hard disk that reports itself as non-removable is a candidate, so unplug it.

@@ -1,0 +1,20 @@
+<!--
+  Isolated NAT network for testing the PXE server on a libvirt host without
+  touching production DHCP. The PXE server runs on the host and is reached at
+  the bridge address. Guests get NAT to the internet (mirror, GitHub).
+
+    virsh net-define pxe-test.xml && virsh net-start pxe-test
+
+  libvirt's dnsmasq hands every client the shim; it does not serve TFTP itself.
+-->
+<network>
+  <name>pxe-test</name>
+  <forward mode='nat'/>
+  <bridge name='virbr-pxe' stp='on' delay='0'/>
+  <ip address='192.168.150.1' netmask='255.255.255.0'>
+    <dhcp>
+      <range start='192.168.150.100' end='192.168.150.199'/>
+      <bootp file='debian-installer/amd64/bootnetx64.efi' server='192.168.150.1'/>
+    </dhcp>
+  </ip>
+</network>

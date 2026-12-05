@@ -4,6 +4,8 @@ Containing public provisioning scripts
 Do not commit secrets here; site-specific values are injected by the preseed.
 
 - [debian/](debian/README.md): unattended Debian 13 server provisioning (bare metal and VMs), NinjaOne.
+- [pxe/](pxe/README.md): `provision-pxe`, a Secure Boot capable PXE server (TFTP + HTTP, Go) that
+  network-boots UEFI machines into the Debian installer with the preseed from `debian/`.
 
 ## Changes and releases
 

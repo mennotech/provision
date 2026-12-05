@@ -1,14 +1,14 @@
 # Agent notes
 
 Public provisioning scripts for Mennotech. Currently: unattended Debian 13
-installs (bare metal and VMs) driven from an iVentoy preseed. See
-[README.md](README.md) and [debian/README.md](debian/README.md).
+installs (bare metal and VMs) network-booted by the PXE server in `pxe/`. See
+[README.md](README.md), [debian/README.md](debian/README.md) and [pxe/README.md](pxe/README.md).
 
 ## Rules
 
 - **No secrets in this repo.** It is public. The NinjaOne token and root password
   hash are `REPLACE_ME_*` placeholders in `debian/preseed/debian-13.cfg`; real
-  values live only in the copy on the iVentoy server. Only SSH *public* keys are
+  values live only in the copy on the PXE server. Only SSH *public* keys are
   committed (`debian/files/authorized_keys`).
 - **`main` is protected.** Work on a branch and open a PR; direct pushes and force
   pushes are blocked. Installs fetch scripts from `main` (or `MT_REF`) at install
@@ -35,6 +35,21 @@ installs (bare metal and VMs) driven from an iVentoy preseed. See
 - Settings reach the machine through `/etc/mennotech/provision.env`, written by the
   preseed's `late_command`. Add new settings to the documented block in the preseed.
 
+## Layout and conventions (pxe/)
+
+- `provision-pxe` (Go, module `github.com/mennotech/provision/pxe`, `go 1.24` so it
+  builds with Debian 13's `golang`; don't use newer APIs such as `os.Root.FS`).
+  Deps: `pin/tftp/v3`, `yaml.v3` only. `cmd/provision-pxe` (main), `internal/config`,
+  `internal/menu` (scan + GRUB rendering), `internal/server` (HTTP, TFTP).
+- It serves Debian's signed shim/GRUB over TFTP and generates GRUB's `grub.cfg`
+  (TFTP) and `/grub/menu.cfg` (HTTP) from `/srv/provision/images/` on every request.
+  The menu's default must stay "Boot from local disk"; only GRUB built-in commands
+  work with Secure Boot on. All file access goes through `os.Root`.
+- No binaries in the repo; `scripts/fetch-debian.sh` downloads the netboot files.
+- Checks (from `pxe/`): `gofmt -l .` (empty), `go vet ./...`, `go test ./...`,
+  `shellcheck scripts/fetch-debian.sh`. Golden menus: `go test ./internal/menu -update`.
+  Changelog entries for it are prefixed `pxe:`.
+
 ## Testing
 
 No CI. Test modules in a container (podman here needs `--network host`):
@@ -45,7 +60,8 @@ podman run --rm --network host -v "$PWD/debian:/opt/mennotech/provision/debian:r
   -e MT_LOG_FILE=/tmp/log debian:trixie bash /opt/mennotech/provision/debian/install.d/40-packages.sh
 ```
 
-`shellcheck` the scripts. A real check is an iVentoy install, then read
+`shellcheck` the scripts. A real check is a PXE install (see the VM test procedure in
+`pxe/README.md`), then read
 `/var/log/mennotech-provision.log` on the new machine.
 
 ## Pull requests and Copilot review
