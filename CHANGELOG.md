@@ -8,6 +8,16 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+No changes needed in existing setups.
+
+### Added
+- pxe: `provision-pxe`, a PXE server to replace iVentoy. It serves Debian's
+  signed netboot chain (shim, GRUB, installer kernel) over TFTP/HTTP so UEFI
+  machines boot with Secure Boot on or off, and generates the GRUB menu from
+  `/srv/provision/images/`; the default entry boots the local disk.
+  `scripts/fetch-debian.sh` downloads and verifies the netboot files. See
+  `pxe/README.md`.
+
 ## [0.1.3] - 2026-12-02
 
 No changes needed in existing setups.

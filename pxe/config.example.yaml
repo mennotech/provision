@@ -1,0 +1,26 @@
+# provision-pxe configuration. Copy to /etc/provision-pxe/config.yaml.
+# Every setting is optional; the values shown are the defaults.
+http:
+  # Port 80: GRUB's (http,host) device has no port by default.
+  listen: ":80"
+  # Host name or IPv4 address clients use to reach this server over HTTP.
+  # Empty = the TFTP server GRUB booted from (GRUB's $net_default_server).
+  advertise: ""
+tftp:
+  listen: ":69"
+  # Cap on the negotiated block size; some UEFI firmware rejects larger blocks.
+  max_blksize: 1468
+  # Serve every transfer from port 69 instead of an ephemeral port, so the
+  # firewall only needs 69/udp. Off by default (the library marks it experimental).
+  single_port: false
+storage:
+  # Expects tftp/ and images/ below it (see pxe/README.md).
+  root: /srv/provision
+menu:
+  # Shown while the menu loads.
+  title: "Mennotech Provisioning"
+  # Seconds before the default entry (boot from local disk) is taken.
+  timeout_seconds: 30
+log:
+  # debug, info, warn or error. debug also shows the normal not-found requests.
+  level: info

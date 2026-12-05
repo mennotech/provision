@@ -35,6 +35,21 @@ installs (bare metal and VMs) driven from an iVentoy preseed. See
 - Settings reach the machine through `/etc/mennotech/provision.env`, written by the
   preseed's `late_command`. Add new settings to the documented block in the preseed.
 
+## Layout and conventions (pxe/)
+
+- `provision-pxe` (Go, module `github.com/mennotech/provision/pxe`, `go 1.24` so it
+  builds with Debian 13's `golang`; don't use newer APIs such as `os.Root.FS`).
+  Deps: `pin/tftp/v3`, `yaml.v3` only. `cmd/provision-pxe` (main), `internal/config`,
+  `internal/menu` (scan + GRUB rendering), `internal/server` (HTTP, TFTP).
+- It serves Debian's signed shim/GRUB over TFTP and generates GRUB's `grub.cfg`
+  (TFTP) and `/grub/menu.cfg` (HTTP) from `/srv/provision/images/` on every request.
+  The menu's default must stay "Boot from local disk"; only GRUB built-in commands
+  work with Secure Boot on. All file access goes through `os.Root`.
+- No binaries in the repo; `scripts/fetch-debian.sh` downloads the netboot files.
+- Checks (from `pxe/`): `gofmt -l .` (empty), `go vet ./...`, `go test ./...`,
+  `shellcheck scripts/fetch-debian.sh`. Golden menus: `go test ./internal/menu -update`.
+  Changelog entries for it are prefixed `pxe:`.
+
 ## Testing
 
 No CI. Test modules in a container (podman here needs `--network host`):
