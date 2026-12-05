@@ -166,7 +166,9 @@ before d-i starts, and d-i's `netcfg` step then never completes
 complete`). The installed system ends up with a loopback-only
 `/etc/network/interfaces` and the hostname `localhost`. `install.d/10-network.sh`
 and `install.d/20-hostname.sh` repair both when that has happened. Under real
-netboot (the PXE server) netcfg completes and both modules leave things as they are.
+netboot (the PXE server) netcfg completes, so `10-network.sh` leaves the
+interface config alone; `20-hostname.sh` still replaces the placeholder
+`unassigned-hostname` (or applies `MT_HOSTNAME`) as usual.
 
 ## Disk selection
 
