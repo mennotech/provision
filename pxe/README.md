@@ -33,7 +33,8 @@ pxe/
 ├── internal/server/          HTTP, TFTP, run/shutdown
 ├── scripts/fetch-debian.sh   downloads and verifies the netboot files
 ├── config.example.yaml
-├── examples/                 boot.cfg, DHCP and libvirt examples
+├── Containerfile             container image (see "Or run it in a container")
+├── examples/                 boot.cfg, DHCP, libvirt and Podman quadlet examples
 └── systemd/                  provision-pxe.service, fetch-debian.service/.timer
 ```
 
@@ -87,6 +88,35 @@ The unit runs as `provision-pxe` with only `CAP_NET_BIND_SERVICE` (ports 69 and
 Logs go to the journal, one line per request: `journalctl -u provision-pxe`.
 
 To update the server, `git pull` and rebuild; `systemctl restart provision-pxe`.
+
+### Or run it in a container (Podman)
+
+The image holds only the binary (distroless, about 10 MB); `/srv/provision` and
+the config stay on the host and are mounted read-only. It must use **host
+networking**: TFTP data comes from ephemeral UDP ports and the server needs the
+clients' real addresses, which port mapping breaks. The quadlet drops every
+capability except `CAP_NET_BIND_SERVICE` and makes the root filesystem read-only.
+
+```sh
+git clone https://github.com/mennotech/provision.git && cd provision/pxe
+podman build -t localhost/provision-pxe:latest .
+
+install -d -m 0755 /srv/provision/tftp /srv/provision/images /etc/provision-pxe
+scripts/fetch-debian.sh                       # on the host (needs curl, sqv or gpgv)
+install -m 0644 examples/images/Debian/13/boot.cfg /srv/provision/images/Debian/13/
+cp ../debian/preseed/debian-13.cfg /srv/provision/images/Debian/13/preseed.cfg
+editor /srv/provision/images/Debian/13/preseed.cfg      # replace the REPLACE_ME values
+chmod 0600 /srv/provision/images/Debian/13/preseed.cfg  # root-owned; the container runs as root
+install -m 0644 config.example.yaml /etc/provision-pxe/config.yaml
+
+install -m 0644 examples/podman/provision-pxe.container /etc/containers/systemd/
+systemctl daemon-reload && systemctl start provision-pxe   # quadlet units start at boot via [Install]
+curl -s http://localhost/grub/menu.cfg
+```
+
+To update: `git pull`, rebuild the image, `systemctl restart provision-pxe`.
+Logs: `journalctl -u provision-pxe`. The monthly `fetch-debian` timer below
+works the same way on the host.
 
 ### Keep the netboot files current
 
@@ -190,6 +220,54 @@ See [examples/dhcp/dnsmasq.conf](examples/dhcp/dnsmasq.conf).
 | filename / option 67 | `debian-installer/amd64/bootnetx64.efi` |
 | match | option 93 = 7 or 9 |
 
+### DHCP servers that only send option 67 (UniFi)
+
+The boot filename can travel in two places in a DHCP reply: the BOOTP header's
+128-byte `file` field (the original BOOTP slot) and DHCP option 67. The firmware
+reads either, but **shim reads only the `file` field**: it loads `grubx64.efi`
+from the same directory as the boot file named there. If that field is empty,
+shim asks for `/grubx64.efi` at the TFTP root, gets "file not found", and the
+boot stops after `Fetching Netboot Image grubx64.efi`.
+
+dnsmasq, ISC dhcpd and Kea fill the `file` field. **UniFi does not.** With
+Network Boot set to `10.0.2.166` / `debian-installer/amd64/bootnetx64.efi`, a
+UniFi gateway replied (OFFER and ACK alike):
+
+```
+BOOTP header  siaddr (next server)  10.0.2.166
+              sname  (64 bytes)     all zero
+              file   (128 bytes)    all zero
+DHCP options  53 message type       OFFER / ACK
+              54 server identifier  10.0.2.1
+              67 boot file name     "debian-installer/amd64/bootnetx64.efi"
+              (plus 1, 3, 6, 15, 51, 58, 59; no 66, no 52 "option overload")
+```
+
+UniFi's custom DHCP options can't help: they add numbered options, and the
+`file` field isn't one. For such servers, enable the fallback in the config:
+
+```yaml
+tftp:
+  bare_name_dir: debian-installer/amd64
+```
+
+A request for a bare file name (no directory) that isn't in the TFTP root is
+then served from that directory, so `/grubx64.efi` gets Debian's GRUB. It is off
+by default; with it off, the server logs a hint on a failed `/grubx64.efi`.
+Implications:
+
+- It affects only bare names missing from the root. Paths with a directory and
+  files that exist at the root are unchanged, and `os.Root` still confines it.
+- There is one first-stage chain: every client whose shim loses its directory
+  gets the GRUB from `bare_name_dir`. Fine while all clients boot Debian's shim
+  (the menu chooses the OS). A second TFTP chain (another distro's shim as a
+  DHCP boot file) can't work this way: its shim would also ask for
+  `/grubx64.efi` and get this GRUB, which Secure Boot then rejects. For several
+  chains, use a DHCP server that fills the `file` field, so each shim finds its
+  own directory.
+- UniFi's Network Boot can't match option 93, so every network-booting client
+  on that network gets the UEFI x64 shim; legacy BIOS clients fail to boot it.
+
 
 ## Firewall
 
@@ -289,6 +367,10 @@ Run with `log.level: debug` to see every request.
   first `bootnetx64.efi` transfer "aborted by client" (the firmware's size probe).
 - **Nothing in the log:** DHCP isn't pointing here (`next-server`, option 93
   match), or UDP 69 is blocked.
+- **Boot stops after `Fetching Netboot Image grubx64.efi` / "file not found"**,
+  and the log shows a `tftp` miss for `grubx64.efi` (no directory): the DHCP
+  server sends the boot file only as option 67. Set `tftp.bare_name_dir` (see
+  "DHCP servers that only send option 67").
 - **shim loads, then nothing:** TFTP data ports blocked (see Firewall).
 - **"Could not load the menu":** GRUB can't reach `http://<server>/grub/menu.cfg`;
   check TCP 80, `http.listen`, and `http.advertise` if the HTTP address differs

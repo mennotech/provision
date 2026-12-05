@@ -1,0 +1,8 @@
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!config.example.yaml
+internal/**/*_test.go
+internal/menu/testdata

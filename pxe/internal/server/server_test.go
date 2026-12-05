@@ -46,7 +46,7 @@ func randomBytes(t *testing.T, n int) []byte {
 	return b
 }
 
-func newFixture(t *testing.T) *fixture {
+func newFixture(t *testing.T, opts ...func(*config.Config)) *fixture {
 	t.Helper()
 	base := t.TempDir()
 	root := filepath.Join(base, "srv")
@@ -66,6 +66,9 @@ func newFixture(t *testing.T) *fixture {
 	}
 	cfg := config.Default()
 	cfg.Storage.Root = root
+	for _, o := range opts {
+		o(&cfg)
+	}
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
 	}
@@ -211,6 +214,7 @@ func TestTFTP(t *testing.T) {
 	}
 	for _, name := range []string{
 		"debian-installer/amd64/missing.efi",
+		"grubx64.efi", // bare names aren't redirected unless tftp.bare_name_dir is set
 		"debian-installer/amd64",
 		"debian-installer/amd64/escape",
 		"../secret",
@@ -223,6 +227,38 @@ func TestTFTP(t *testing.T) {
 
 	if err := stop(); err != nil {
 		t.Errorf("Serve returned %v after shutdown", err)
+	}
+}
+
+// TestTFTPBareNameDir covers shim asking for /grubx64.efi when the DHCP server
+// sent the boot file only as option 67.
+func TestTFTPBareNameDir(t *testing.T) {
+	f := newFixture(t, func(c *config.Config) { c.TFTP.BareNameDir = "debian-installer/amd64" })
+	addr, stop := startServe(t, f)
+	defer stop()
+	c, err := tftp.NewClient(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recv := func(name string) ([]byte, error) {
+		wt, err := c.Receive(name, "octet")
+		if err != nil {
+			return nil, err
+		}
+		var buf bytes.Buffer
+		_, err = wt.WriteTo(&buf)
+		return buf.Bytes(), err
+	}
+	for _, name := range []string{"grubx64.efi", "/grubx64.efi", "debian-installer/amd64/grubx64.efi"} {
+		if got, err := recv(name); err != nil || !bytes.Equal(got, f.grub) {
+			t.Errorf("%s: err %v, %d bytes", name, err, len(got))
+		}
+	}
+	// Only bare names are redirected, and the root checks still apply.
+	for _, name := range []string{"missing.efi", "escape", "x/grubx64.efi"} {
+		if got, err := recv(name); err == nil {
+			t.Errorf("%s: expected an error, got %d bytes", name, len(got))
+		}
 	}
 }
 

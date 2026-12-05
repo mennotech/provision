@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net"
 	"strings"
@@ -25,13 +26,24 @@ func udpNetwork(addr string) string {
 	return "udp4"
 }
 
+// isBare reports a request for a file name without a directory.
+func isBare(name string) bool { return name != "" && !strings.Contains(name, "/") }
+
 // openTFTP returns the generated stub for StubPath and files from tftp/ otherwise.
+//
+// Shim loads grubx64.efi from the directory of the BOOTP "file" field. DHCP
+// servers that send the boot file only as option 67 (e.g. UniFi) leave that
+// field empty, so shim asks for /grubx64.efi. With tftp.bare_name_dir set, a
+// bare name missing from the root is looked up in that directory.
 func (s *Server) openTFTP(filename string) (io.ReadSeekCloser, error) {
 	name := strings.TrimLeft(filename, "/")
 	if name == menu.StubPath {
 		return nopCloser{bytes.NewReader(s.stub)}, nil
 	}
 	f, _, err := openRegular(s.tftp, name)
+	if dir := s.cfg.TFTP.BareNameDir; dir != "" && errors.Is(err, fs.ErrNotExist) && isBare(name) {
+		f, _, err = openRegular(s.tftp, dir+"/"+name)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +67,12 @@ func (s *Server) tftpRead(filename string, rf io.ReaderFrom) error {
 		if expectedMiss(filename) {
 			lvl = slog.LevelDebug
 		}
-		s.log.Log(context.Background(), lvl, "tftp", "client", client, "path", filename, "status", "not found", "err", err)
+		attrs := []any{"client", client, "path", filename, "status", "not found", "err", err}
+		if name := strings.TrimLeft(filename, "/"); name == "grubx64.efi" && s.cfg.TFTP.BareNameDir == "" {
+			attrs = append(attrs, "hint", "shim found no directory in the DHCP reply's BOOTP file field; "+
+				"if the DHCP server sends the boot file only as option 67 (e.g. UniFi), set tftp.bare_name_dir")
+		}
+		s.log.Log(context.Background(), lvl, "tftp", attrs...)
 		return errors.New("file not found")
 	}
 	defer r.Close()

@@ -58,6 +58,21 @@ log:
 	}
 }
 
+func TestLoadBareNameDir(t *testing.T) {
+	root := storage(t)
+	os.MkdirAll(filepath.Join(root, "tftp/debian-installer/amd64"), 0o755)
+	cfg, err := Load(writeConfig(t, "tftp:\n  bare_name_dir: debian-installer/amd64\nstorage:\n  root: "+root+"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.TFTP.BareNameDir != "debian-installer/amd64" {
+		t.Errorf("BareNameDir = %q", cfg.TFTP.BareNameDir)
+	}
+	if Default().TFTP.BareNameDir != "" {
+		t.Error("bare_name_dir must be off by default")
+	}
+}
+
 func TestLoadOnlyRoot(t *testing.T) {
 	root := storage(t)
 	if _, err := Load(writeConfig(t, "storage:\n  root: "+root+"\n")); err != nil {
@@ -69,6 +84,10 @@ func TestLoadInvalid(t *testing.T) {
 	root := storage(t)
 	file := filepath.Join(t.TempDir(), "file")
 	os.WriteFile(file, nil, 0o644)
+	// A symlink in tftp/ to a real directory outside the TFTP root.
+	if err := os.Symlink(t.TempDir(), filepath.Join(root, "tftp", "outside")); err != nil {
+		t.Fatal(err)
+	}
 	noImages := t.TempDir()
 	os.Mkdir(filepath.Join(noImages, "tftp"), 0o755)
 
@@ -84,6 +103,10 @@ func TestLoadInvalid(t *testing.T) {
 		{"advertise with port", "http:\n  advertise: '10.0.0.1:8080'\n", "http.advertise"},
 		{"advertise with quote", "http:\n  advertise: \"a'b\"\n", "http.advertise"},
 		{"advertise with variable", "http:\n  advertise: '$x'\n", "http.advertise"},
+		{"bare_name_dir absolute", "tftp:\n  bare_name_dir: /debian-installer/amd64\n", "tftp.bare_name_dir"},
+		{"bare_name_dir escapes", "tftp:\n  bare_name_dir: ../x\n", "tftp.bare_name_dir"},
+		{"bare_name_dir missing", "tftp:\n  bare_name_dir: debian-installer/amd64\n", "tftp.bare_name_dir"},
+		{"bare_name_dir symlink out of root", "tftp:\n  bare_name_dir: outside\n", "tftp.bare_name_dir"},
 		{"blksize too small", "tftp:\n  max_blksize: 512\n", "tftp.max_blksize"},
 		{"blksize too large", "tftp:\n  max_blksize: 70000\n", "tftp.max_blksize"},
 		{"timeout zero", "menu:\n  timeout_seconds: 0\n", "menu.timeout_seconds"},

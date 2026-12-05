@@ -13,6 +13,12 @@ tftp:
   # Serve every transfer from port 69 instead of an ephemeral port, so the
   # firewall only needs 69/udp. Off by default (the library marks it experimental).
   single_port: false
+  # Directory (inside the TFTP root) searched for a bare file name that isn't
+  # in the root. Needed only when the DHCP server sends the boot file as
+  # option 67 but leaves the BOOTP "file" field empty, e.g. UniFi: shim then
+  # asks for /grubx64.efi. For those, set: debian-installer/amd64
+  # See "DHCP servers that only send option 67" in README.md. Empty = off.
+  bare_name_dir: ""
 storage:
   # Expects tftp/ and images/ below it (see pxe/README.md).
   root: /srv/provision
