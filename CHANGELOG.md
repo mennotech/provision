@@ -8,6 +8,17 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+Upgrading: update your copy of `debian/preseed/debian-13.cfg`. Replace the
+`d-i partman-auto/disk string /dev/$$VT_LINUX_DISK_MAX_SIZE$$` line with the new
+`d-i partman/early_command` block (or copy the new template and re-apply your
+`REPLACE_ME` values and settings).
+
+### Changed
+- The preseed no longer depends on iVentoy: the target disk (largest
+  non-removable `sd*`, `vd*` or `nvme*` disk) is chosen by a
+  `partman/early_command` instead of iVentoy's `$$VT_LINUX_DISK_MAX_SIZE$$`
+  variable, so the file can be served as-is by any HTTP server.
+
 ## [0.1.3] - 2026-12-02
 
 No changes needed in existing setups.
