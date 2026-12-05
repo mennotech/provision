@@ -8,6 +8,8 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-04
+
 No changes needed in existing setups.
 
 ### Added
@@ -176,7 +178,8 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/mennotech/provision/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/mennotech/provision/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/mennotech/provision/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/mennotech/provision/compare/v0.1.2...v0.1.3
