@@ -1,7 +1,7 @@
 # PXE server
 
 `provision-pxe` network-boots UEFI x64 machines (VMs and bare metal) into the
-Debian 13 installer, with Secure Boot on or off. It replaces iVentoy. Everything
+Debian 13 installer, with Secure Boot on or off. Everything
 that configures the machine stays in [`debian/`](../debian/README.md): the
 installer fetches the preseed from this server and the preseed hands over to
 `bootstrap.sh` as before.
@@ -190,8 +190,6 @@ See [examples/dhcp/dnsmasq.conf](examples/dhcp/dnsmasq.conf).
 | filename / option 67 | `debian-installer/amd64/bootnetx64.efi` |
 | match | option 93 = 7 or 9 |
 
-Cutover from iVentoy is changing these two values on the DHCP server;
-rollback is changing them back.
 
 ## Firewall
 
@@ -223,8 +221,8 @@ an ephemeral UDP port, so also either:
 ## Known risks
 
 - **Preseed secrets over plain HTTP.** Anyone on the provisioning network can
-  fetch `preseed.cfg` (root password hash, NinjaOne token), the same exposure as
-  with iVentoy. Keep the server on the provisioning VLAN.
+  fetch `preseed.cfg` (root password hash, NinjaOne token). Keep the server on
+  the provisioning VLAN.
 - **Unsigned initrd.** Secure Boot covers shim, GRUB and the kernel, not files
   fetched over HTTP.
 

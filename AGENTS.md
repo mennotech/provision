@@ -1,14 +1,14 @@
 # Agent notes
 
 Public provisioning scripts for Mennotech. Currently: unattended Debian 13
-installs (bare metal and VMs) driven from an iVentoy preseed. See
-[README.md](README.md) and [debian/README.md](debian/README.md).
+installs (bare metal and VMs) network-booted by the PXE server in `pxe/`. See
+[README.md](README.md), [debian/README.md](debian/README.md) and [pxe/README.md](pxe/README.md).
 
 ## Rules
 
 - **No secrets in this repo.** It is public. The NinjaOne token and root password
   hash are `REPLACE_ME_*` placeholders in `debian/preseed/debian-13.cfg`; real
-  values live only in the copy on the iVentoy server. Only SSH *public* keys are
+  values live only in the copy on the PXE server. Only SSH *public* keys are
   committed (`debian/files/authorized_keys`).
 - **`main` is protected.** Work on a branch and open a PR; direct pushes and force
   pushes are blocked. Installs fetch scripts from `main` (or `MT_REF`) at install
@@ -60,7 +60,8 @@ podman run --rm --network host -v "$PWD/debian:/opt/mennotech/provision/debian:r
   -e MT_LOG_FILE=/tmp/log debian:trixie bash /opt/mennotech/provision/debian/install.d/40-packages.sh
 ```
 
-`shellcheck` the scripts. A real check is an iVentoy install, then read
+`shellcheck` the scripts. A real check is a PXE install (see the VM test procedure in
+`pxe/README.md`), then read
 `/var/log/mennotech-provision.log` on the new machine.
 
 ## Pull requests and Copilot review

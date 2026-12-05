@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 # Make sure the installed system brings its NIC up.
 #
-# Under iVentoy the installer's NIC is configured by the initrd, so d-i's netcfg
-# never completes and the target is left with a loopback-only
-# /etc/network/interfaces (see debian/README.md). Write a DHCP stanza ourselves
-# when nothing else is configured. Under real netboot netcfg completes and this
-# is a no-op.
+# Fallback for when d-i's netcfg didn't complete and left the target with a
+# loopback-only /etc/network/interfaces: write a DHCP stanza for the primary
+# NIC when nothing else is configured. Normally a no-op.
 set -eu
 # shellcheck source=../lib/common.sh
 . "$(dirname "$0")/../lib/common.sh"
