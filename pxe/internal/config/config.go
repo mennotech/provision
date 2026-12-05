@@ -128,7 +128,7 @@ func (c *Config) Validate() error {
 			}
 		}
 		if d := c.TFTP.BareNameDir; d != "" && fs.ValidPath(d) && d != "." {
-			if err := checkDir(filepath.Join(c.TFTPRoot(), d)); err != nil {
+			if err := checkDirInRoot(c.TFTPRoot(), d); err != nil {
 				errs = append(errs, fmt.Errorf("tftp.bare_name_dir: %w", err))
 			}
 		}
@@ -174,6 +174,25 @@ func checkDir(path string) error {
 	if err != nil {
 		return err
 	}
+	return checkOpenDir(f, path)
+}
+
+// checkDirInRoot checks dir below root with the same os.Root confinement the
+// server uses, so a symlink leaving the root fails here rather than at boot time.
+func checkDirInRoot(root, dir string) error {
+	r, err := os.OpenRoot(root)
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	f, err := r.Open(dir)
+	if err != nil {
+		return err
+	}
+	return checkOpenDir(f, filepath.Join(root, dir))
+}
+
+func checkOpenDir(f *os.File, path string) error {
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {

@@ -260,10 +260,11 @@ Implications:
   files that exist at the root are unchanged, and `os.Root` still confines it.
 - There is one first-stage chain: every client whose shim loses its directory
   gets the GRUB from `bare_name_dir`. Fine while all clients boot Debian's shim
-  (the menu chooses the OS); if you ever add a second TFTP chain (another
-  distro's shim as a DHCP boot file), its shim would get the wrong GRUB, and
-  under Secure Boot that GRUB is rejected. Use a DHCP server that fills `file`
-  for that, or put that chain's file at the TFTP root.
+  (the menu chooses the OS). A second TFTP chain (another distro's shim as a
+  DHCP boot file) can't work this way: its shim would also ask for
+  `/grubx64.efi` and get this GRUB, which Secure Boot then rejects. For several
+  chains, use a DHCP server that fills the `file` field, so each shim finds its
+  own directory.
 - UniFi's Network Boot can't match option 93, so every network-booting client
   on that network gets the UEFI x64 shim; legacy BIOS clients fail to boot it.
 
