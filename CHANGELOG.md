@@ -18,6 +18,9 @@ Upgrading: update your copy of `debian/preseed/debian-13.cfg`. Replace the
   non-removable `sd*`, `vd*` or `nvme*` disk) is chosen by a
   `partman/early_command` instead of iVentoy's `$$VT_LINUX_DISK_MAX_SIZE$$`
   variable, so the file can be served as-is by any HTTP server.
+- GRUB is installed to the same disk (`grub-installer/bootdev`); before, with
+  more than one disk, "default" picked the first one and the install could fail
+  at "Install the GRUB boot loader".
 
 ## [0.1.3] - 2026-12-02
 
