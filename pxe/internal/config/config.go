@@ -91,6 +91,8 @@ func (c *Config) Validate() error {
 	var errs []error
 	if err := checkListen(c.HTTP.Listen); err != nil {
 		errs = append(errs, fmt.Errorf("http.listen: %w", err))
+	} else if _, port, _ := net.SplitHostPort(c.HTTP.Listen); port != "80" {
+		errs = append(errs, fmt.Errorf("http.listen: %q: must use port 80, GRUB's (http,host) device has no port", c.HTTP.Listen))
 	}
 	if c.HTTP.Advertise != "" && !hostRe.MatchString(c.HTTP.Advertise) {
 		errs = append(errs, fmt.Errorf("http.advertise: %q is not a hostname or IPv4 address (no port, no scheme)", c.HTTP.Advertise))

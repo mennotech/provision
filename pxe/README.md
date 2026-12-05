@@ -165,9 +165,16 @@ on the kernel command line. Only GRUB's built-in commands work with Secure Boot 
 `firmware.cpio.gz` is large (about 500 MB for trixie): GRUB loads it over HTTP
 in roughly 20 seconds on a VM and the installer keeps it in RAM. It's needed on
 bare metal whose NIC or storage needs non-free firmware. For VMs, an entry
-without it boots faster, e.g. `images/Debian/13-vm/boot.cfg` with the same
-commands, `${img}` replaced by `(http,${pxe_server})/images/Debian/13` and the
-`firmware.cpio.gz` argument removed.
+without it boots faster: create `images/Debian/13-vm/boot.cfg` that first points
+both variables at the shared directory, then has the same commands without the
+`firmware.cpio.gz` argument:
+
+```
+set img=(http,${pxe_server})/images/Debian/13
+set img_url=http://${pxe_server}/images/Debian/13
+linux  ${img}/linux auto=true priority=critical url=${img_url}/preseed.cfg ...
+initrd ${img}/initrd.gz
+```
 
 ## DHCP
 

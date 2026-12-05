@@ -59,7 +59,8 @@ fi
 command -v curl >/dev/null 2>&1 || die "curl is not installed"
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+staged=()
+trap 'rm -rf "$tmp"; rm -f "${staged[@]}"' EXIT
 
 fetch() { curl -fsSL --retry 3 -o "$2" "$1" || die "download failed: $1"; }
 
@@ -100,14 +101,17 @@ tar -xzf "$tmp/netboot.tar.gz" -C "$tmp/x" "$a/bootnetx64.efi" "$a/grubx64.efi" 
 # install_file SRC DESTDIR: atomic replace, skipped when unchanged.
 changed=0
 install_file() {
-    local dest=$2/${1##*/}
+    local dest=$2/${1##*/} stage
     if [ -f "$dest" ] && cmp -s "$1" "$dest"; then
         log "unchanged: $dest"
         return
     fi
     install -d -m 0755 "$2"
-    install -m 0644 "$1" "$dest.new"
-    mv -f "$dest.new" "$dest"
+    # A staging file unique to this run, so overlapping runs don't publish each other's copies.
+    stage=$(mktemp "$dest.XXXXXX")
+    staged+=("$stage")
+    install -m 0644 "$1" "$stage"
+    mv -f "$stage" "$dest"
     log "updated:   $dest"
     changed=1
 }

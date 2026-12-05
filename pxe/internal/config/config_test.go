@@ -31,7 +31,7 @@ func TestLoadValid(t *testing.T) {
 	root := storage(t)
 	cfg, err := Load(writeConfig(t, `
 http:
-  listen: "127.0.0.1:8080"
+  listen: "127.0.0.1:80"
   advertise: pxe.example.net
 tftp:
   max_blksize: 1024
@@ -45,7 +45,7 @@ log:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.HTTP.Listen != "127.0.0.1:8080" || cfg.HTTP.Advertise != "pxe.example.net" ||
+	if cfg.HTTP.Listen != "127.0.0.1:80" || cfg.HTTP.Advertise != "pxe.example.net" ||
 		cfg.TFTP.MaxBlksize != 1024 || cfg.Menu.TimeoutSeconds != 5 {
 		t.Errorf("unexpected config: %+v", cfg)
 	}
@@ -80,6 +80,7 @@ func TestLoadInvalid(t *testing.T) {
 		{"listen without port", "http:\n  listen: '0.0.0.0'\n", "http.listen"},
 		{"listen port zero", "tftp:\n  listen: ':0'\n", "tftp.listen"},
 		{"listen port text", "http:\n  listen: ':http'\n", "http.listen"},
+		{"http port not 80", "http:\n  listen: ':8080'\n", "must use port 80"},
 		{"advertise with port", "http:\n  advertise: '10.0.0.1:8080'\n", "http.advertise"},
 		{"advertise with quote", "http:\n  advertise: \"a'b\"\n", "http.advertise"},
 		{"advertise with variable", "http:\n  advertise: '$x'\n", "http.advertise"},

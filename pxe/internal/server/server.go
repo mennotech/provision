@@ -115,10 +115,11 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener, pc net.PacketConn) 
 		s.log.Warn("http shutdown", "err", serr)
 	}
 	ts.Shutdown()
-	pc.Close()
 	for ; pending > 0; pending-- {
 		<-errc
 	}
+	// Only now: in single-port mode Serve still uses pc while transfers drain.
+	pc.Close()
 	return err
 }
 
