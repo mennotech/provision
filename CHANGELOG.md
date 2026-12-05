@@ -8,7 +8,9 @@ preseed or `provision.env` on existing infrastructure is a major (or, while
 
 ## [Unreleased]
 
-Upgrading: update your copy of `debian/preseed/debian-13.cfg`. Replace the
+## [0.2.0] - 2026-12-04
+
+Upgrading from 0.1.x: update your copy of `debian/preseed/debian-13.cfg`. Replace the
 `d-i partman-auto/disk string /dev/$$VT_LINUX_DISK_MAX_SIZE$$` line with the new
 `d-i partman/early_command` block (or copy the new template and re-apply your
 `REPLACE_ME` values and settings).
@@ -145,7 +147,8 @@ It now requires a root password hash (`passwd/root-password-crypted`) and prefer
 - Boot warnings from `systemd-ssh-generator` (no AF_VSOCK device in QEMU VMs)
   and `nfs-blkmap.service`.
 
-[Unreleased]: https://github.com/mennotech/provision/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/mennotech/provision/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/mennotech/provision/compare/v0.1.3...v0.2.0
 [0.1.3]: https://github.com/mennotech/provision/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/mennotech/provision/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/mennotech/provision/compare/v0.1.0...v0.1.1
